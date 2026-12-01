@@ -92,9 +92,10 @@ const RUNTIME = String.raw`bannr.define('flip', function (el, p) {
 export const flip: ComponentDefinition = {
   type: 'flip',
   version: 1,
-  label: 'Flip Card',
+  label: 'Flip',
   category: '3d',
   description: 'Tap or drag to flip between a front and a back creative.',
+  hidePresetCards: true,
   icon: '⟲',
   presets: [{ id: 'parallax', label: 'Flip Parallax', description: 'The top and bottom halves flip one after the other.', props: { style: 'parallax' } }],
   defaultSize: { width: 300, height: 250 },

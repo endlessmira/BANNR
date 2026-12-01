@@ -4,7 +4,7 @@ import { newProject } from './helpers';
 test('a component on an unsuitable size gets a warning, a suggestion and a quick fix', async ({ page }) => {
   await newProject(page);
   await page.getByTitle('Add a component', { exact: true }).click();
-  await page.locator('.comp-panel').getByRole('button', { name: 'Flip Card', exact: true }).click();
+  await page.locator('.comp-panel').getByRole('button', { name: 'Flip', exact: true }).click();
   await expect(page.locator('.size-warn')).toHaveCount(0);
 
   await page.getByRole('button', { name: '+ Add', exact: true }).click();
@@ -12,7 +12,7 @@ test('a component on an unsuitable size gets a warning, a suggestion and a quick
   await page.getByRole('button', { name: 'Add 1 size' }).click();
   await expect(page.locator('.size-warn')).toHaveCount(1);
 
-  const hit = page.locator('.hitbox[data-name="Flip Card"]');
+  const hit = page.locator('.hitbox[data-name="Flip"]');
   await expect(hit).toHaveCSS('width', '970px');
   await hit.click();
   await expect(page.locator('.fit-notice')).toContainText('different shape');

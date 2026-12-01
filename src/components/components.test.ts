@@ -110,9 +110,10 @@ describe('component checks', () => {
 describe('component groups', () => {
   it('Cascade is gone and grouped components show one card', () => {
     expect(getComponent('cascade')).toBeUndefined();
-    for (const t of ['cube', 'tilt', 'carousel', 'wipe', 'counter']) expect(getComponent(t)?.hidePresetCards).toBe(true);
+    for (const t of ['cube', 'flip', 'tilt', 'carousel', 'wipe', 'counter']) expect(getComponent(t)?.hidePresetCards).toBe(true);
     expect(getComponent('tilt')?.label).toBe('Depth Card');
     expect(getComponent('wipe')?.label).toBe('50:50');
-    expect((getComponent('carousel')?.presets ?? []).filter((p) => p.card).map((p) => p.id)).toEqual(['deck', 'cubeflow']);
+    expect(getComponent('flip')?.label).toBe('Flip');
+    expect((getComponent('carousel')?.presets ?? []).filter((p) => p.card).map((p) => p.id)).toEqual([]);
   });
 });

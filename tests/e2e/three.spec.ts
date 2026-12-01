@@ -34,7 +34,7 @@ test('cube: no rotate handle, required faces, and a swipe turns it without openi
 
 test('flip card: a tap flips it, a tap on the back opens the landing page', async ({ page }) => {
   await newProject(page);
-  await addComponentCard(page, 'Flip Card');
+  await addComponentCard(page, 'Flip');
   await page.getByLabel('Auto peek', { exact: true }).uncheck();
 
   await page.getByRole('button', { name: 'Preview / Interact', exact: true }).click();

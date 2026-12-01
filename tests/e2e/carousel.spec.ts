@@ -30,9 +30,12 @@ test('carousel: a swipe and the arrows change slides; a tap on a product opens t
   await expect(page.locator('.toast')).toContainText('Test click');
 });
 
-test('carousel presets are separate cards', async ({ page }) => {
+test('Card Deck and Cube Flow are chosen inside the Carousel card', async ({ page }) => {
   await newProject(page);
-  await addCard(page, 'Carousel · Card Deck');
-  await expect(page.locator('.hitbox[data-name="Card Deck"]')).toHaveCount(1);
+  await addCard(page, 'Carousel');
+  await expect(page.locator('.hitbox[data-name="Carousel"]')).toHaveCount(1);
+  await page.getByLabel('Preset', { exact: true }).selectOption('deck');
   await expect(page.locator('.canvas-render .bcc[data-style="deck"]')).toHaveCount(1);
+  await page.getByLabel('Preset', { exact: true }).selectOption('cubeflow');
+  await expect(page.locator('.canvas-render .bcc[data-style="cubeflow"]')).toHaveCount(1);
 });

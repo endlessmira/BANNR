@@ -251,9 +251,9 @@ export const gesture: ComponentDefinition = {
   description: 'An animated hand or pointer that shows how to interact. Clicks and swipes pass through it.',
   icon: '☝',
   presets: [
-    { id: 'tap', label: 'Tap', description: 'A tap with a ripple. For CTAs, Flip Card, Hover Reveal on phones.', props: { gesture: 'tap', posY: 70, pause: 1.2 } },
+    { id: 'tap', label: 'Tap', description: 'A tap with a ripple. For CTAs, Flip, Hover Reveal on phones.', props: { gesture: 'tap', posY: 70, pause: 1.2 } },
     { id: 'swipe', label: 'Swipe', description: 'Left and right. For Carousel, Carousel Set, Cube, Card Swipe, Panorama.', props: { gesture: 'swipe-h' } },
-    { id: 'swipe-v', label: 'Swipe up and down', description: 'For a Cube or Flip Card that turns up and down.', props: { gesture: 'swipe-v' } },
+    { id: 'swipe-v', label: 'Swipe up and down', description: 'For a Cube or Flip that turns up and down.', props: { gesture: 'swipe-v' } },
     { id: 'scratch', label: 'Scratch', description: 'A zigzag. For Scratch.', props: { gesture: 'scratch', travel: 50, repeat: 1 } },
     { id: 'drag', label: 'Drag', description: 'From A to B. For Drag and Drop and 50:50.', props: { gesture: 'drag', posX: 30, posY: 30, endX: 55, endY: 75, repeat: 1 } },
     { id: 'peel', label: 'Peel', description: 'From the corner inwards. For Peel.', props: { gesture: 'drag', posX: 88, posY: 88, endX: 55, endY: 55, repeat: 1 } },

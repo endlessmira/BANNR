@@ -36,12 +36,12 @@ test('components panel: three columns, one card per group, no Cascade', async ({
   const panel = page.locator('.comp-panel');
   const cols = await panel.locator('.comp-grid').first().evaluate((e) => getComputedStyle(e).gridTemplateColumns.split(' ').length);
   expect(cols).toBe(3);
-  for (const name of ['Cube', 'Depth Card', 'Carousel', '50:50', 'Counter', 'Carousel · Card Deck', 'Carousel · Cube Flow']) {
+  for (const name of ['Cube', 'Flip', 'Depth Card', 'Carousel', '50:50', 'Counter']) {
     await expect(panel.getByRole('button', { name, exact: true })).toHaveCount(1);
   }
   for (const name of ['Cascade', 'Cube · Half Cube', 'Depth Card · Rocker', 'Depth Card · Deep layers', 'Carousel · Classic',
     'Carousel · Double', 'Carousel · Double Change', 'Carousel · Blur', '50:50 · Wipe', '50:50 · 50:50 Box',
-    'Counter · Discount', 'Counter · Sold counter']) {
+    'Counter · Discount', 'Counter · Sold counter', 'Carousel · Card Deck', 'Carousel · Cube Flow', 'Flip Card', 'Flip · Flip Parallax']) {
     await expect(panel.getByRole('button', { name, exact: true })).toHaveCount(0);
   }
 });

@@ -38,7 +38,7 @@ Repository: **https://github.com/endlessmira/BANNR** (branch `main`, remote `ori
 | Space key | **Types a space only in text fields** (text, number, search, email, url, tel, password inputs, text areas, contenteditable). **Everywhere else it switches Edit / Preview** and never ticks, opens or presses the focused control |
 | Carousel loop | **On by default** (wrap around) |
 | Components | **Fill the banner** when added (any size); "Fit to banner" button |
-| Components panel | **Three columns** (420 px). Grouped cards: Cube, Depth Card, Carousel, 50:50, Counter; variants are in the Preset / Style setting. **Cascade removed** |
+| Components panel | **Three columns** (420 px). Grouped cards: Cube, Flip, Depth Card, Carousel, 50:50, Counter; variants are in the Preset / Style setting. **Cascade removed** |
 | Interact mode | The Preview toggle is named **"Preview / Interact"** |
 
 ## 3. Tech stack
@@ -108,8 +108,8 @@ Shared runtime (`bannr.*`): `gesture` (tap = under 10 px and 300 ms; a drag neve
 | Category | Components |
 |---|---|
 | Motion | Animated Gradient (bottom layer, CSS only), **Gesture** |
-| 3D | **Cube** (Style: full / half), Flip Card (+ Flip Parallax), **Depth Card** (type `tilt`; presets Deep layers, Rocker), Orbit Carousel |
-| Carousel | **Carousel** (Classic, Double, Double Change, Blur in one card; Card Deck and Cube Flow keep their own cards via `card: true`), **Carousel Set** (2–6 slides × 4 image/text layers, per-layer entrances, slide/fade/cube transitions), Card Swipe, Panorama Scroller |
+| 3D | **Cube** (Style: full / half), **Flip** (Flip Card and Flip Parallax in one card; Style: one card / two halves), **Depth Card** (type `tilt`; presets Deep layers, Rocker), Orbit Carousel |
+| Carousel | **Carousel** (Classic, Double, Double Change, Blur, Card Deck and Cube Flow, all in one card), **Carousel Set** (2–6 slides × 4 image/text layers, per-layer entrances, slide/fade/cube transitions), Card Swipe, Panorama Scroller |
 | Reveal | Scratch (canvas), Peel (always-visible curled corner, repeating peek, hover lift, 3D shading), **50:50** (type `wipe`; presets Wipe, 50:50 Box), Hover Reveal, Zoom |
 | Widgets | **Counter** (presets Discount, Sold counter), Countdown (explicit time zone, default Prague), Clock, Lead Form (HTTPS endpoint + privacy link required, consent can't be removed, warning on every platform; preview simulates sending) |
 | Games | Memory, Catch Falling Objects, Slice, Drag and Drop. Shared engine: start/win/lose screens, HUD, always-visible **Skip · Shop now**, Play again |
@@ -148,5 +148,5 @@ Full rules: **BANNR-PATCH-GUIDE.md**. In short:
 5. **Minification** of exported JS/CSS (the clickTag line must stay readable).
 6. **Somplo / Motionblender reference:** the demo link (demo.somplo.com/demo/434232369) couldn't be opened. Match the Gesture and Peel motion from screenshots or a recording if needed.
 7. **UX ideas offered, not built:** drag a label to change its number; tabs (Design / Animation / Component); changed-setting markers; multi-layer editing; pinned settings; an "Arrange ▾" menu to shorten the toolbar.
-8. **Small open choices:** no on/off for idle motion on Cube, Orbit, Panorama etc.; Flip Card still shows Flip Parallax as a separate card; a full-banner Lead Form covers the click layer; internal code names still say "loop" (optional rename).
+8. **Small open choices:** no on/off for idle motion on Cube, Orbit, Panorama etc.; every component now has one card (presets are in Properties); a full-banner Lead Form covers the click layer; internal code names still say "loop" (optional rename).
 9. **Known limitations:** no dragging layers inside a Carousel Set (fields only); group contents not individually selectable; px bounce heights and slide distances aren't scaled for other sizes; an outside stroke on a full-banner layer is cut off (use the banner border); reduced motion isn't applied to entrance, emphasis and exit; the backup image is the final frame and 3D is drawn flat there; selecting layers under a full-banner Gesture needs the Gesture locked (or use the Layers panel).
