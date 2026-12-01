@@ -2,7 +2,7 @@
 
 Browser-based HTML5 banner builder: drag-and-drop editor, animation, 25 interactive rich media components, and export of ad-server-ready zips for **Adform, CM360, DV360 and The Trade Desk**. Everything runs client-side.
 
-Status: **Phases 1–7 done**, plus beta-test fixes. **All verified:** 246 Vitest unit tests (43 files) and 64 Playwright browser tests passing. Latest work: one-decimal timeline times and the "Animation" label (Timeline and Preview), the Space key rule (types only in text fields, everywhere else switches mode), and the remaining "loop" wording in Properties, warnings and the export checklist renamed to "animation". Everything is committed and pushed.
+Status: **Phases 1–7 done**, plus beta-test fixes. **All verified:** 246 Vitest unit tests (43 files) and 65 Playwright browser tests passing. Latest work: one-decimal timeline times and the "Animation" label (Timeline and Preview), the Space key rule (types only in text fields, everywhere else switches mode), and the remaining "loop" wording in Properties, warnings and the export checklist renamed to "animation". Everything is committed and pushed.
 
 Repository: **https://github.com/endlessmira/BANNR** (branch `main`, remote `origin`).
 
@@ -86,6 +86,7 @@ Export: one zip per size named `{PROJECT_NAME}_{PLATFORM}_{W}x{H}.zip`, index.ht
 - **Canvas:** select, box-select, drag (Shift constrains, Alt no snap), resize (Shift keeps ratio), rotate (Shift 15°), snapping guides, arrow-key nudge (Shift 10 px), copy/cut/paste/duplicate/select all, group/ungroup, z-order; zoom Fit (2% steps, 40 px margin) / 50 / 100 / 200%.
 - **Layers panel:** reorder by dragging, hide, lock, rename, group.
 - **Properties panel:** **600 px** wide on wide screens, resizable by its left edge (300–900 px, remembered; double-click resets); two-column grid; collapsible sections (remembered); **Fill, Stroke and Shadow closed by default**; Expand all / Collapse all; **Find a setting** (press `/`). Order: Layout, own settings, **Animation**, Fill, Stroke, Shadow.
+- **Toolbar:** Add text, **Add shape** (one button; Rectangle or Ellipse is chosen in Properties › **Shape**, a default layer name follows the shape), CTA, Img, Components.
 - **Colours:** every colour field has an **opacity %** (hex at 100%, rgba() below).
 - **Strokes:** always **outside** the layer (CSS outline). The banner border stays inside.
 - **Image layers:** Fit, plus **Fill banner**, **Fit inside banner**, **Original proportions**. Background image via Banner settings.

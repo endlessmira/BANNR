@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => { await newProject(page); });
 
 test('every element can be selected by clicking it', async ({ page }) => {
   await addAt(page, 'Add text', 20, 20);
-  await addAt(page, 'Add rectangle', 20, 200);
+  await addAt(page, 'Add shape', 20, 200);
   await addAt(page, 'Add CTA button', 250, 350);
   for (const name of ['Text', 'Rectangle', 'CTA']) {
     await page.locator(`.hitbox[data-name="${name}"]`).click();

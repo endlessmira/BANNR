@@ -27,8 +27,7 @@ export function Toolbar({ zoomMode, zoom, onZoomChange, selectionCount, onUpload
     <div className="toolbar">
       <span className="tb-label">Add</span>
       <button className="tb-btn" title="Add text" onClick={() => addElement('text')}>T</button>
-      <button className="tb-btn" title="Add rectangle" onClick={() => addElement('rect')}>▭</button>
-      <button className="tb-btn" title="Add ellipse" onClick={() => addElement('ellipse')}>◯</button>
+      <button className="tb-btn" title="Add shape" onClick={() => addElement('rect')}>◆</button>
       <button className="tb-btn" title="Add CTA button" onClick={() => addElement('button')}>CTA</button>
       <button className="tb-btn" title="Add image (PNG, JPG, GIF, WebP, SVG). You can also drop files on the canvas." onClick={() => fileRef.current?.click()}>
         Img

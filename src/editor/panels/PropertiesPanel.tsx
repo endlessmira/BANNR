@@ -26,6 +26,8 @@ const CASES: Opt<TextStyle['textTransform']> = [
 const FITS: Opt<ImageElement['fit']> = [['contain', 'Contain'], ['cover', 'Cover'], ['fill', 'Stretch']];
 const BG_FITS: Opt<'cover' | 'contain'> = [['cover', 'Cover'], ['contain', 'Contain']];
 const STROKES: Opt<'solid' | 'dashed' | 'dotted'> = [['solid', 'Solid'], ['dashed', 'Dashed'], ['dotted', 'Dotted']];
+const SHAPES: Opt<'rect' | 'ellipse'> = [['rect', 'Rectangle'], ['ellipse', 'Ellipse']];
+const SHAPE_NAMES = { rect: 'Rectangle', ellipse: 'Ellipse' } as const;
 const TYPE_LABEL: Record<BannerElement['type'], string> = {
   text: 'Text', image: 'Image', shape: 'Shape', button: 'CTA button', group: 'Group', component: 'Component',
 };
@@ -122,6 +124,17 @@ function ElementProperties({ el, onUpload }: { el: BannerElement; onUpload: OnUp
               <NumberField label="Pad Y" ariaLabel="Padding Y" min={0} value={el.padding.y}
                 onChange={(v) => set('pady', (e) => { if (e.type === 'button') e.padding.y = v; })} />
             </div>
+          </Section>
+        )}
+
+        {el.type === 'shape' && (
+          <Section title="Shape">
+            <SelectField label="Shape" value={el.shape} options={SHAPES}
+              onChange={(v) => set('shape', (e) => {
+                if (e.type !== 'shape') return;
+                if (e.name === SHAPE_NAMES[e.shape]) e.name = SHAPE_NAMES[v];
+                e.shape = v;
+              })} />
           </Section>
         )}
 
