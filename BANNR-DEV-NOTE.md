@@ -1,8 +1,8 @@
 # BANNR: Dev note
 
-Browser-based HTML5 banner builder: drag-and-drop editor, animation, 26 interactive rich media components, and export of ad-server-ready zips for **Adform, CM360, DV360 and The Trade Desk**. Everything runs client-side.
+Browser-based HTML5 banner builder: drag-and-drop editor, animation, 25 interactive rich media components, and export of ad-server-ready zips for **Adform, CM360, DV360 and The Trade Desk**. Everything runs client-side.
 
-Status: **Phases 1–7 done**, plus beta-test fixes. **All verified:** 245 Vitest unit tests (43 files) and 63 Playwright browser tests passing. Latest work: one-decimal timeline times and the "Animation" label (Timeline and Preview), the Space key rule (types only in text fields, everywhere else switches mode), and the remaining "loop" wording in Properties, warnings and the export checklist renamed to "animation". Everything is committed and pushed.
+Status: **Phases 1–7 done**, plus beta-test fixes. **All verified:** 246 Vitest unit tests (43 files) and 64 Playwright browser tests passing. Latest work: one-decimal timeline times and the "Animation" label (Timeline and Preview), the Space key rule (types only in text fields, everywhere else switches mode), and the remaining "loop" wording in Properties, warnings and the export checklist renamed to "animation". Everything is committed and pushed.
 
 Repository: **https://github.com/endlessmira/BANNR** (branch `main`, remote `origin`).
 
@@ -38,6 +38,7 @@ Repository: **https://github.com/endlessmira/BANNR** (branch `main`, remote `ori
 | Space key | **Types a space only in text fields** (text, number, search, email, url, tel, password inputs, text areas, contenteditable). **Everywhere else it switches Edit / Preview** and never ticks, opens or presses the focused control |
 | Carousel loop | **On by default** (wrap around) |
 | Components | **Fill the banner** when added (any size); "Fit to banner" button |
+| Components panel | **Three columns** (420 px). Grouped cards: Cube, Depth Card, Carousel, 50:50, Counter; variants are in the Preset / Style setting. **Cascade removed** |
 | Interact mode | The Preview toggle is named **"Preview / Interact"** |
 
 ## 3. Tech stack
@@ -98,7 +99,7 @@ Export: one zip per size named `{PROJECT_NAME}_{PLATFORM}_{W}x{H}.zip`, index.ht
 - **Export dialog:** platform, landing URL (optional), sizes, limits, **checklist** (errors / warnings / passed). **Live KB counter** bottom-left.
 - **Scrollbars:** thin, dark, amber on hover.
 
-## 7. Components (src/components/, 26 total)
+## 7. Components (src/components/, 25 total)
 
 Contract: `ComponentDefinition` in types.ts: settingsSchema (number, slider, color, toggle, select, text, font, date, image, and **group** = repeatable items with sub-settings, tabs or list layout; `when` conditions; hidden fields), slots, presets (+ `hidePresetCards`), capturesPointer, addAsBackground, notice, validate(props, slots), allowedHosts, emits, weightBudgetKB, styles, render, runtime (vanilla JS string registered with `bannr.define`), backupState.
 
@@ -106,11 +107,11 @@ Shared runtime (`bannr.*`): `gesture` (tap = under 10 px and 300 ms; a drag neve
 
 | Category | Components |
 |---|---|
-| Motion | Cascade, Animated Gradient (bottom layer, CSS only), **Gesture** |
-| 3D | Cube (+ Half Cube), Flip Card (+ Flip Parallax), Tilt Card (Depth Card, Rocker), Orbit Carousel |
-| Carousel | Carousel (Classic, Double, Double Change, Blur, Card Deck, Cube Flow), **Carousel Set** (2–6 slides × 4 image/text layers, per-layer entrances, slide/fade/cube transitions), Card Swipe, Panorama Scroller |
-| Reveal | Scratch (canvas), Peel (always-visible curled corner, repeating peek, hover lift, 3D shading), Before/After Wipe (Wipe, 50:50 Box), Hover Reveal, Zoom |
-| Widgets | Counter, Countdown (explicit time zone, default Prague), Clock, Lead Form (HTTPS endpoint + privacy link required, consent can't be removed, warning on every platform; preview simulates sending) |
+| Motion | Animated Gradient (bottom layer, CSS only), **Gesture** |
+| 3D | **Cube** (Style: full / half), Flip Card (+ Flip Parallax), **Depth Card** (type `tilt`; presets Deep layers, Rocker), Orbit Carousel |
+| Carousel | **Carousel** (Classic, Double, Double Change, Blur in one card; Card Deck and Cube Flow keep their own cards via `card: true`), **Carousel Set** (2–6 slides × 4 image/text layers, per-layer entrances, slide/fade/cube transitions), Card Swipe, Panorama Scroller |
+| Reveal | Scratch (canvas), Peel (always-visible curled corner, repeating peek, hover lift, 3D shading), **50:50** (type `wipe`; presets Wipe, 50:50 Box), Hover Reveal, Zoom |
+| Widgets | **Counter** (presets Discount, Sold counter), Countdown (explicit time zone, default Prague), Clock, Lead Form (HTTPS endpoint + privacy link required, consent can't be removed, warning on every platform; preview simulates sending) |
 | Games | Memory, Catch Falling Objects, Slice, Drag and Drop. Shared engine: start/win/lose screens, HUD, always-visible **Skip · Shop now**, Play again |
 
 - **Shared arrows and dots** (nav.ts) for Carousel, Carousel Set and Panorama (arrows only): icon, style, size, position, distance, colours, hover-only; dot style, size, position, colours.
@@ -147,5 +148,5 @@ Full rules: **BANNR-PATCH-GUIDE.md**. In short:
 5. **Minification** of exported JS/CSS (the clickTag line must stay readable).
 6. **Somplo / Motionblender reference:** the demo link (demo.somplo.com/demo/434232369) couldn't be opened. Match the Gesture and Peel motion from screenshots or a recording if needed.
 7. **UX ideas offered, not built:** drag a label to change its number; tabs (Design / Animation / Component); changed-setting markers; multi-layer editing; pinned settings; an "Arrange ▾" menu to shorten the toolbar.
-8. **Small open choices:** no on/off for idle motion on Cube, Orbit, Panorama etc.; other components still show separate preset cards; a full-banner Lead Form covers the click layer; internal code names still say "loop" (optional rename).
+8. **Small open choices:** no on/off for idle motion on Cube, Orbit, Panorama etc.; Flip Card still shows Flip Parallax as a separate card; a full-banner Lead Form covers the click layer; internal code names still say "loop" (optional rename).
 9. **Known limitations:** no dragging layers inside a Carousel Set (fields only); group contents not individually selectable; px bounce heights and slide distances aren't scaled for other sizes; an outside stroke on a full-banner layer is cut off (use the banner border); reduced motion isn't applied to entrance, emphasis and exit; the backup image is the final frame and 3D is drawn flat there; selecting layers under a full-banner Gesture needs the Gesture locked (or use the Layers panel).

@@ -106,9 +106,10 @@ const RUNTIME = String.raw`bannr.define('wipe', function (el, p) {
 export const wipe: ComponentDefinition = {
   type: 'wipe',
   version: 1,
-  label: 'Before/After Wipe',
+  label: '50:50',
   category: 'reveal',
   description: 'Drag a divider line to wipe between a before and an after image.',
+  hidePresetCards: true,
   icon: '◧',
   presets: [
     { id: 'wipe', label: 'Wipe', description: 'A glowing divider line you drag.', props: { style: 'wipe', glow: true, autoPlay: false } },

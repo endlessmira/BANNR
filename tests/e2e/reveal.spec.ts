@@ -32,7 +32,7 @@ test('scratch: scratching reveals without opening the landing page; then a tap d
 
 test('before/after wipe: a drag moves the divider without opening the landing page; a tap does', async ({ page }) => {
   await newProject(page);
-  await addCard(page, 'Before/After Wipe');
+  await addCard(page, '50:50');
   await page.getByRole('button', { name: 'Preview / Interact', exact: true }).click();
   const frame = page.frameLocator('.preview-frame');
   await expect(frame.locator('.el-component')).toHaveCSS('touch-action', 'pan-y');

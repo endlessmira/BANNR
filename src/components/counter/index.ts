@@ -85,6 +85,7 @@ export const counter: ComponentDefinition = {
   label: 'Counter',
   category: 'widget',
   description: 'An animated number, e.g. "-50%" or "10,000+ sold".',
+  hidePresetCards: true,
   icon: '123',
   presets: [
     { id: 'discount', label: 'Discount', description: 'Counts to -50%', props: { start: 0, end: -50, prefix: '', suffix: '%' } },

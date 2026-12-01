@@ -13,7 +13,7 @@ async function waitForMount(page: Page) {
 
 test('tilt card follows the mouse without opening the landing page', async ({ page }) => {
   await newProject(page);
-  await addCard(page, 'Tilt Card');
+  await addCard(page, 'Depth Card');
   await expect(page.locator('.transformer')).toHaveAttribute('data-norotate', 'true');
   await page.getByRole('button', { name: 'Preview / Interact', exact: true }).click();
   await waitForMount(page);

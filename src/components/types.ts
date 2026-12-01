@@ -60,7 +60,11 @@ export interface SlotDefinition {
 export type ResolvedSlot = { kind: 'image'; assetId: ID; src: string } | { kind: 'text'; text: string };
 export type ResolvedSlots = Record<string, ResolvedSlot[]>;
 
-export interface ComponentPreset { id: string; label: string; description?: string; props: Readonly<Record<string, PropValue>> }
+export interface ComponentPreset {
+  id: string; label: string; description?: string; props: Readonly<Record<string, PropValue>>;
+  /** Show this preset as its own card even when the component sets hidePresetCards. */
+  card?: boolean;
+}
 
 /** sel is the instance's CSS selector: scope all instance CSS with it. asset() resolves image settings. */
 export interface ComponentRenderCtx { id: string; sel: string; width: number; height: number; asset?: (id: ID) => string }

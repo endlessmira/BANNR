@@ -119,6 +119,7 @@ export const cube: ComponentDefinition = {
   label: 'Cube',
   category: '3d',
   description: 'A 3D cube with one image per face. Turns on its own and can be swiped.',
+  hidePresetCards: true,
   icon: '◫',
   presets: [{ id: 'half', label: 'Half Cube', description: 'A smaller, tilted cube on your own background.', props: { style: 'half' } }],
   defaultSize: { width: 300, height: 250 },

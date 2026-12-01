@@ -170,6 +170,7 @@ Notes:
 Rules:
 - **The old text must match the current file exactly,** including spaces and line breaks. If you don't have the file, ask the user to run `cat path/to/file` and paste the output first, or read it from the GitHub repository if you can open it. Never guess.
 - **Make each patch safe to run twice:** the new text should be unique, so a second run sees it and skips. When appending a block to the end of a file, check for a marker first (for example with `grep -q` in bash, or `s.includes('marker')` in Node).
+- **Watch out for deletions:** the patch skips when the new text is already in the file. If the new text is just a shorter piece of the old text (for example, removing part of a line), it is always there, so the patch is skipped silently. For deletions, check that the old text is gone instead, or replace it with a longer line that only exists after the change.
 - **Fail loudly.** Never skip a patch silently when the expected text isn't found.
 - **Strings inside the patch:** use template literals or String.raw for long snippets. Watch for quotes that clash with the outer string.
 

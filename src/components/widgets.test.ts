@@ -3,19 +3,18 @@ import { useEditorStore } from '@/editor/store/editorStore';
 import { addComponent } from '@/editor/componentPanel/actions';
 import { createProject, createSize, createText } from '@/model/factories';
 import { MOUNT_JS, RUNTIME_JS } from '@/runtime/runtime';
-import { cascade } from './cascade';
 import { clock } from './clock';
 import { countdown } from './countdown';
 import { gradient_ } from './gradient';
 import { listComponents } from './registry';
-import { defaultProps, missingSlots, resolveProps, resolveSlots } from './settings';
+import { defaultProps, resolveProps } from './settings';
 import { zonedToEpoch } from './time';
 
 const ctx = { id: 'x', sel: '#x', width: 300, height: 100 };
 
 describe('registry', () => {
   it('lists the motion and widget components', () => {
-    expect(listComponents().map((d) => d.type).sort()).toEqual(expect.arrayContaining(['cascade', 'clock', 'countdown', 'counter', 'gradient', 'leadform']));
+    expect(listComponents().map((d) => d.type).sort()).toEqual(expect.arrayContaining(['clock', 'countdown', 'counter', 'gradient', 'leadform']));
   });
 });
 
@@ -25,17 +24,6 @@ describe('time zones', () => {
     expect(zonedToEpoch('2026-07-01T12:00', 'America/New_York')).toBe(Date.UTC(2026, 6, 1, 16, 0));
     expect(zonedToEpoch('2026-07-01T12:00', 'UTC')).toBe(Date.UTC(2026, 6, 1, 12, 0));
     expect(Number.isNaN(zonedToEpoch('nope', 'UTC'))).toBe(true);
-  });
-});
-
-describe('cascade', () => {
-  it('needs images, renders placeholders until filled, and uses the stored files', () => {
-    expect(missingSlots(cascade, {})).toEqual(['Images']);
-    expect(cascade.render(defaultProps(cascade), {}, ctx).html.split('bc-cas-ph').length - 1).toBe(3);
-    const slots = resolveSlots(cascade, { images: [{ kind: 'image', assetId: 'a1' }] }, (id) => `images/${id}.png`);
-    const out = cascade.render(defaultProps(cascade), slots, ctx);
-    expect(out.html).toContain('<img src="images/a1.png"');
-    expect(out.css).toContain('--bc-off:translateY(-80px)');
   });
 });
 

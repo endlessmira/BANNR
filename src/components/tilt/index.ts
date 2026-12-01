@@ -110,12 +110,13 @@ const RUNTIME = String.raw`bannr.define('tilt', function (el, p) {
 export const tilt: ComponentDefinition = {
   type: 'tilt',
   version: 1,
-  label: 'Tilt Card',
+  label: 'Depth Card',
   category: '3d',
   description: 'Layered images tilt in 3D, following the mouse or finger, with parallax depth.',
+  hidePresetCards: true,
   icon: '⧉',
   presets: [
-    { id: 'depth', label: 'Depth Card', description: 'Deep layers with a gentle sway.', props: { idleMotion: 'sway', maxTilt: 12, layerDepth: 80 } },
+    { id: 'depth', label: 'Deep layers', description: 'Deep layers with a gentle sway.', props: { idleMotion: 'sway', maxTilt: 12, layerDepth: 80 } },
     { id: 'rocker', label: 'Rocker', description: 'Rocks side to side on its own.', props: { idleMotion: 'rock', maxTilt: 22, layerDepth: 30 } },
   ],
   defaultSize: { width: 300, height: 250 },

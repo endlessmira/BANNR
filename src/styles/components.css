@@ -1,12 +1,12 @@
 /* Phase 7a-2: Components panel, component settings, events log */
 .center-col { position: relative; }
-.comp-panel { position: absolute; left: 8px; top: 8px; z-index: 6; width: 280px; max-height: calc(100% - 16px); overflow: auto;
+.comp-panel { position: absolute; left: 8px; top: 8px; z-index: 6; width: 420px; max-height: calc(100% - 16px); overflow: auto;
   display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; background: var(--panel);
   border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0,0,0,.45); }
 .comp-head { display: flex; align-items: center; justify-content: space-between; }
 .comp-head h2 { margin: 0; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .comp-cat { margin: 6px 0; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.comp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.comp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .comp-card { display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 8px; border: 1px solid var(--line);
   background: var(--bg); color: var(--muted); font-size: 11px; line-height: 1.3; cursor: grab; }
 .comp-card:hover, .comp-card:focus-visible { border-color: var(--amber); outline: none; }

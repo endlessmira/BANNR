@@ -1,7 +1,6 @@
 import { cardswipe } from './cardswipe';
 import { carousel } from './carousel';
 import { carouselset } from './carouselset';
-import { cascade } from './cascade';
 import { catchGame } from './catch';
 import { clock } from './clock';
 import { countdown } from './countdown';
@@ -27,7 +26,7 @@ import type { ComponentDefinition } from './types';
 /** Every component, keyed by type. Adding a component = adding its folder and one line here. */
 export const COMPONENTS: Readonly<Record<string, ComponentDefinition>> = Object.fromEntries(
   [
-    cascade, gradient_, gesture, cube, flip, tilt, orbit, carousel, carouselset, cardswipe, panorama,
+    gradient_, gesture, cube, flip, tilt, orbit, carousel, carouselset, cardswipe, panorama,
     scratch, peel, wipe, hoverreveal, zoom, counter, countdown, clock, leadform, memory, catchGame, slice, dragdrop,
   ].map((d) => [d.type, d]),
 );
