@@ -29,12 +29,15 @@ Projects and uploaded files are stored in the browser (IndexedDB), per browser p
 1. **New project:** pick a name and the ad platform. Every project starts with an empty
    **480×480 master**.
 2. **Design** on the canvas: text, shapes, CTA buttons, images (auto-compressed), Google Fonts or
-   your own fonts (embedded in the export).
+   your own fonts (embedded in the export). Drag toolbar buttons, component cards or image files
+   straight onto the banner.
 3. **Sizes:** `+ Add` offers 300×250, 300×300, 300×600, 480×300, 320×480 and 970×250, plus any
    custom size. New sizes are auto-adapted from the master and can then be edited on their own.
-4. **Animate:** entrance/exit presets per layer, loop length and plays, and a timeline. Play,
-   pause, restart and scrub in **Preview**.
-5. **Export:** pick the platform, sizes and an (optional) landing URL. The checklist must show no
+4. **Animate:** entrance, emphasis and exit presets per layer, animation length and plays, and a
+   timeline. Play, pause, restart and scrub in **Preview / Interact** (Space switches modes).
+5. **Components:** `✦ Components` adds interactive layers (carousels, 3D, reveals, games…). Their
+   settings, slots and presets are in Properties; try them live in **Preview / Interact**.
+6. **Export:** pick the platform, sizes and an (optional) landing URL. The checklist must show no
    errors. You get one zip per size plus separate backup JPGs, or everything in one zip.
 
 The landing URL may stay empty: it is then set in the ad server or DSP.
@@ -59,6 +62,9 @@ tests/e2e/         Playwright tests
 
 Components live in `src/components/[type]/` (one folder each, plus `registry.ts`), the shared
 banner runtime in `src/runtime/`, and the editor's component UI in `src/editor/componentPanel/`.
+Shared helpers in `src/components/`: `nav.ts` (carousel arrows and dots), `transitions.ts`
+(carousel transitions; the TS and runtime versions are kept identical by a test) and `three.ts`
+(3D helpers, hint and tap settings).
 
 ### Key ideas
 
@@ -80,8 +86,8 @@ Every click-through goes through **one function, `bannr.exit()`**. Nothing else 
 call `window.open` or change `location`; the checklist blocks the export if it does.
 
 - A transparent **click layer** sits at the **bottom** of the banner. Normal layers use
-  `pointer-events: none`, so clicks fall through to it. Interactive components will opt back in
-  with the `bannr-interactive` class (Phase 7).
+  `pointer-events: none`, so clicks fall through to it. Interactive components opt back in
+  with the `bannr-interactive` class.
 - The click layer calls `bannr.exit()`. The **platform adapter** defines what `exit()` does.
 - `bannr.track(name)` reports interaction events. The adapter's optional `trackEvent` maps them
   to platform tracking; by default it does nothing.
@@ -142,7 +148,7 @@ safe to embed in HTML. Use `jsString()` for every value that goes into a script.
 
 ## How to add a component
 
-Components are interactive layers (counter, cube, carousel, scratch…). Users add them from the
+Components are interactive layers (25 so far: counter, cube, carousel, scratch…). Users add them from the
 **✦ Components** button; their settings panel is generated from the schema, and **Preview / Interact**
 runs them live.
 
@@ -195,6 +201,10 @@ Rules: vanilla JS and CSS only, no network requests (except the Lead Form), touc
 within `weightBudgetKB`, open URLs only via `bannr.exit()`, report every declared event via
 `bannr.track()`, and clean up listeners and timers in `destroy`.
 
+Conventions: X / Y settings are in % (0 = left / top edge, 100 = right / bottom edge), the
+interaction hint is off by default, and image slots get Empty layer, drag and drop and ↑ ↓
+reordering automatically.
+
 ## Platform details not verified
 
 All limits come from search summaries of each platform's docs, not from the official pages.
@@ -202,7 +212,7 @@ They live in the adapter files, ready to update.
 
 - **Spec links** point to each help centre's home page (marked `TODO`), not the exact HTML5 article.
 - **Adform:** hard zip limit unknown (300 KB used, plus a warning at the recommended 150 KB); file
-  count and file types assumed from CM360; the DHTML event-tracking call is still to be confirmed (Phase 7).
+  count and file types assumed from CM360; the DHTML event-tracking call is still to be confirmed.
 - **DV360:** allowed file types assumed from CM360; the 5 MB figure is the served weight.
 - **The Trade Desk:** fonts not on the type list (warning); the 300 KB and 10-file limits are for
   the initial load and are applied to the whole banner.
@@ -212,6 +222,8 @@ They live in the adapter files, ready to update.
 ## Tests
 
 - **Unit (Vitest):** renderer, model, editor actions, geometry, animation engine, timeline,
-  adapters (exact click code, files, meta tags), export pipeline, validation rules.
+  adapters (exact click code, files, meta tags), export pipeline, validation rules, components
+  (schemas, weight budgets, runtimes against a fake DOM), carousel transitions.
 - **Browser (Playwright):** editor interactions, panels, sizes, fonts, compression, animation,
-  timeline, clicks, export, validation, and an end-to-end export for all four platforms.
+  timeline, clicks, export, validation, components, drag and drop, and an end-to-end export for
+  all four platforms.

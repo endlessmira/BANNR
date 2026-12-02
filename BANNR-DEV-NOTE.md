@@ -2,7 +2,7 @@
 
 Browser-based HTML5 banner builder: drag-and-drop editor, animation, 25 interactive rich media components, and export of ad-server-ready zips for **Adform, CM360, DV360 and The Trade Desk**. Everything runs client-side.
 
-Status: **Phases 1–7 done**, plus beta-test fixes. **All verified:** 253 Vitest unit tests (47 files) and 75 Playwright browser tests passing. Latest work: one-decimal timeline times and the "Animation" label (Timeline and Preview), the Space key rule (types only in text fields, everywhere else switches mode), and the remaining "loop" wording in Properties, warnings and the export checklist renamed to "animation". Everything is committed and pushed.
+Status: **Phases 1–7 done**, plus two rounds of beta-test fixes. **All verified:** 253 Vitest unit tests (47 files) and 75 Playwright browser tests passing. Latest work: Components panel regrouped (three columns, one card per component, Cascade removed), one **Add shape** button, **Empty layers**, **drag and drop**, **rounded corners**, simpler carousel arrows (icon only, X / Y and distance in %), **carousel transitions**, and Carousel Set with transparent slides and full-size layers. Everything is committed and pushed.
 
 Repository: **https://github.com/endlessmira/BANNR** (branch `main`, remote `origin`).
 
@@ -36,12 +36,18 @@ Repository: **https://github.com/endlessmira/BANNR** (branch `main`, remote `ori
 | Banner animation repeat | **Plays once by default**; "Repeat animation" checkbox shows Plays |
 | Wording | The user sees **"Animation"**, never "Loop", for the banner's timing (Timeline, Preview, Properties, warnings, checklist). Code names keep "loop" (see section 6) |
 | Space key | **Types a space only in text fields** (text, number, search, email, url, tel, password inputs, text areas, contenteditable). **Everywhere else it switches Edit / Preview** and never ticks, opens or presses the focused control |
-| Carousel loop | **On by default** (wrap around) |
-| Components | **Fill the banner** when added (any size); "Fit to banner" button |
-| Components panel | **Three columns** (420 px). Grouped cards: Cube, Flip, Depth Card, Carousel, 50:50, Counter; variants are in the Preset / Style setting. **Cascade removed** |
-| Interaction hint | **Off by default** in every component |
+| Toolbar | Add text, **Add shape** (Rectangle / Ellipse chosen in Properties › Shape), CTA, Img, Components. Text, Shape and CTA can also be **dragged** onto the banner |
 | New images | **Fit inside the banner** (full-banner box, Fit: contain) |
+| Rounded corners | **Corners** section for images, CTAs, text and rectangles. Components: **Corner radius** (whole layer) and **Image corners** (every image inside) |
+| Components | **Fill the banner** when added (any size); "Fit to banner" button |
+| Components panel | **Three columns** (420 px), **one card per component**; variants are in the Preset / Style setting. **Cascade removed** |
+| Interaction hint | **Off by default** in every component |
 | Coordinates | Component X / Y settings are in **%** (0 = left/top edge, 100 = right/bottom edge); Arrow distance in % of the width; sizes in px |
+| Carousel arrows | Always **icon only**. The pair sits at Arrow X / Y **50 / 50 %** with Arrow distance **90 %** of the width |
+| Carousel transitions | **Slide** by default; also Fade, Pop, Windmill, Card slider, Flip |
+| Carousel backgrounds | Carousel: **no background images** and no Double Change. Carousel Set: slides are **transparent**; backgrounds go on a layer under the component, or a full-slide image layer |
+| Carousel Set layers | Every new slide starts with **one image layer**, **100 × 100 %** by default |
+| Carousel loop | **On by default** (wrap around) |
 | Interact mode | The Preview toggle is named **"Preview / Interact"** |
 
 ## 3. Tech stack
@@ -53,12 +59,15 @@ React 18 + TypeScript (strict) + Vite, Zustand + Immer (snapshot undo/redo with 
     src/
       app/            shell, dashboard, routing (#/p/id), BannerPreview (iframe)
       model/          types.ts (schema v2), factories, migrations, sizes, adapt, animation, emphasis, fonts, color
-      renderer/       PURE Project JSON to HTML/CSS/JS (renderBanner / renderFragment), sanitisers, preview shim
+      renderer/       PURE Project JSON to HTML/CSS/JS (renderBanner / renderFragment, renderElement), sanitisers, preview shim
       renderer/animation/  engine.ts, static.ts, cssKeyframes.ts (entrance, emphasis, exit)
-      editor/         EditorView (layout, Space key), store, canvas, panels, timeline, fonts, assets, componentPanel, hooks (shortcuts)
+      editor/         EditorView (layout, Space key, drops), DropOverlay + dropKind + dropFiles (drag and drop),
+                      store, canvas, panels, timeline, fonts, assets, componentPanel (settings, slots, emptyImage), hooks
       export/         adapters/ (one file per platform + registry), pipeline.ts, backup.ts, ExportDialog, KbCounter
       validation/     rules.ts (shared checks), components.ts (component checks)
-      components/     one folder per component + registry.ts, settings.ts, types.ts; shared: three.ts, nav.ts, game.ts, fit.ts, time.ts
+      components/     one folder per component + registry.ts, settings.ts, types.ts;
+                      shared: three.ts (3D helpers, hint and tap settings), nav.ts (arrows and dots),
+                      transitions.ts (carousel transitions), game.ts, fit.ts, time.ts
       runtime/        runtime.ts: shared bannr runtime (only included when a size uses components)
       persistence/    repository interfaces + IndexedDB
       styles/         one CSS file per feature (imported in app/main.tsx)
@@ -88,15 +97,14 @@ Export: one zip per size named `{PROJECT_NAME}_{PLATFORM}_{W}x{H}.zip`, index.ht
 - **Dashboard:** create (name + required platform), open, duplicate, rename, delete; autosave to IndexedDB.
 - **Canvas:** select, box-select, drag (Shift constrains, Alt no snap), resize (Shift keeps ratio), rotate (Shift 15°), snapping guides, arrow-key nudge (Shift 10 px), copy/cut/paste/duplicate/select all, group/ungroup, z-order; zoom Fit (2% steps, 40 px margin) / 50 / 100 / 200%.
 - **Layers panel:** reorder by dragging, hide, lock, rename, group.
-- **Properties panel:** **600 px** wide on wide screens, resizable by its left edge (300–900 px, remembered; double-click resets); two-column grid; collapsible sections (remembered); **Fill, Stroke and Shadow closed by default**; Expand all / Collapse all; **Find a setting** (press `/`). Order: Layout, own settings, **Animation**, Fill, Stroke, Shadow.
+- **Properties panel:** **600 px** wide on wide screens, resizable by its left edge (300–900 px, remembered; double-click resets); two-column grid; collapsible sections (remembered); **Fill, Stroke and Shadow closed by default**, Corners open; Expand all / Collapse all; **Find a setting** (press `/`). Order: Layout, own settings (Shape, Text, Label, Image), **Animation**, Fill, **Corners**, Stroke, Shadow. Components: Component settings, Slots, Animation, Corners.
+  - **Fields keep a minimum width** (number boxes 64 px, dropdowns 80 px); long labels wrap instead (`panels.css`).
 - **Toolbar:** Add text, **Add shape** (one button; Rectangle or Ellipse is chosen in Properties › **Shape**, a default layer name follows the shape), CTA, Img, Components.
 - **Colours:** every colour field has an **opacity %** (hex at 100%, rgba() below).
-- **Drag and drop:** a dashed **drop area** over the banner while images, component cards or toolbar layers are dragged (`DropOverlay.tsx`, `dropKind.ts`). **Text, Shape and CTA** toolbar buttons can be dragged onto the banner and land centred on the drop point (`ELEMENT_DRAG_TYPE`). Component **image slots and image settings** accept dropped files (`useFileDrop` in `dropFiles.ts`; several files fill a slot up to its max). Files dropped outside a drop area are ignored instead of opening in the browser.
-- **Carousel transitions** (`components/transitions.ts`, TS + identical runtime JS, unit-tested to match): Slide (default), Fade, Pop, Windmill, Card slider, Flip. Carousel: "Transition" for Classic and Blur. Carousel Set: the same between slides (plus Cube turn, None), and per layer ("Transition", was "Entrance", played when its slide appears).
-- **Slots:** every image slot has **↑ ↓** buttons to reorder its images.
-- **Corners:** images, CTAs, text and rectangles have a **Corners** section (Corner radius, open by default; moved out of Stroke). Components have **Corner radius** (whole layer) and **Image corners** (every img inside, `!important`), stored as `corners` on the component element.
+- **Drag and drop:** a dashed **drop area** over the banner while images, component cards or toolbar layers are dragged (`DropOverlay.tsx`, `dropKind.ts`). **Text, Shape and CTA** toolbar buttons can be dragged onto the banner and land centred on the drop point, kept inside the banner (`ELEMENT_DRAG_TYPE`, `addElement(kind, at)`). Component **image slots and image settings** accept dropped files (`useFileDrop` in `dropFiles.ts`; several files fill a slot up to its max). Files dropped outside a drop area are ignored instead of opening in the browser.
+- **Corners:** images, CTAs, text and rectangles have a **Corners** section (Corner radius; moved out of Stroke; not for ellipses). Components have **Corner radius** (whole layer) and **Image corners** (every img inside, `!important`), stored as `corners` on the component element.
 - **Strokes:** always **outside** the layer (CSS outline). The banner border stays inside.
-- **Image layers:** Fit, plus **Fill banner**, **Fit inside banner**, **Original proportions**. Background image via Banner settings.
+- **Image layers:** new images fill the banner box with Fit: Contain. Fit, plus **Fill banner**, **Fit inside banner**, **Original proportions**. Background image via Banner settings.
 - **Multi-size:** add standard/custom sizes from the master (auto-adapt; full-banner layers and components stretch; components respect minSize) or blank; regenerate from master; delete. **Fit warnings** (⚠ in Sizes, notice with suggestion, Hide on this size, checklist warning).
 - **Animation:** entrance and exit (fade, slide, grow, shrink, zoom, spin, blur; delay, length, easing, distance). **Emphasis** between them: pulse, vertical bounce, wiggle, flash; **Length = total time, Repeat = cycles within it**; own easing; amount. Times are from the start of the animation.
 - **Animation timing** section (Properties, nothing selected): Length, "Repeat animation" to show Plays, **Fit to animations**, Apply to all sizes, total / end / limits line, warnings ("…past the end of the 10 s animation, so they get cut off"). The export checklist uses the same wording.
@@ -109,43 +117,53 @@ Export: one zip per size named `{PROJECT_NAME}_{PLATFORM}_{W}x{H}.zip`, index.ht
 
 ## 7. Components (src/components/, 25 total)
 
-Contract: `ComponentDefinition` in types.ts: settingsSchema (number, slider, color, toggle, select, text, font, date, image, and **group** = repeatable items with sub-settings, tabs or list layout; `when` conditions (chained: a field also hides when the field it depends on is hidden); hidden fields), slots, presets (+ `hidePresetCards`), capturesPointer, addAsBackground, notice, validate(props, slots), allowedHosts, emits, weightBudgetKB, styles, render, runtime (vanilla JS string registered with `bannr.define`), backupState.
+Contract: `ComponentDefinition` in types.ts: settingsSchema (number, slider, color, toggle, select, text, font, date, image, and **group** = repeatable items with sub-settings, tabs or list layout; `when` conditions (chained: a field also hides when the field it depends on is hidden); hidden fields), slots, presets (+ `hidePresetCards`; a preset with `card: true` keeps its own card, currently unused), capturesPointer, addAsBackground, notice, validate(props, slots), allowedHosts, emits, weightBudgetKB, styles, render, runtime (vanilla JS string registered with `bannr.define`), backupState.
 
 Shared runtime (`bannr.*`): `gesture` (tap = under 10 px and 300 ms; a drag never exits), `loop` (rAF, pauses while hidden), `hint`, `reducedMotion`, `onVisibility`, `define`, `start`, `destroy`. Included **once per banner, only for the component types that size uses**.
 
 | Category | Components |
 |---|---|
 | Motion | Animated Gradient (bottom layer, CSS only), **Gesture** |
-| 3D | **Cube** (Style: full / half), **Flip** (Flip Card and Flip Parallax in one card; Style: one card / two halves), **Depth Card** (type `tilt`; presets Deep layers, Rocker), Orbit Carousel |
-| Carousel | **Carousel** (Classic, Double, Blur, Card Deck and Cube Flow, all in one card; images in the **Slides** slot; no background images and no Double Change, use Carousel Set for backgrounds), **Carousel Set** (2–6 slides × up to 4 image/text layers; every slide starts with **one image layer**; **+ Add slide** and **Duplicate** next to the slide tabs; per-layer entrances, slide/fade/cube transitions), Card Swipe, Panorama Scroller |
+| 3D | **Cube** (Style: full / half), **Flip** (one card / Flip Parallax), **Depth Card** (type `tilt`; presets Deep layers, Rocker), Orbit Carousel |
+| Carousel | **Carousel** (Classic, Double, Blur, Card Deck, Cube Flow in one card; images in the **Slides** slot; Transition for Classic and Blur; Background colour only, no background images, no Double Change), **Carousel Set** (2–6 slides × up to 4 image/text layers; **transparent slides**; every slide starts with one image layer at 100 × 100 %; **+ Add slide** and **Duplicate**; transitions between slides and per layer), Card Swipe, Panorama Scroller (shared arrows, no dots) |
 | Reveal | Scratch (canvas), Peel (always-visible curled corner, repeating peek, hover lift, 3D shading), **50:50** (type `wipe`; presets Wipe, 50:50 Box), Hover Reveal, Zoom |
 | Widgets | **Counter** (presets Discount, Sold counter), Countdown (explicit time zone, default Prague), Clock, Lead Form (HTTPS endpoint + privacy link required, consent can't be removed, warning on every platform; preview simulates sending) |
 | Games | Memory, Catch Falling Objects, Slice, Drag and Drop. Shared engine: start/win/lose screens, HUD, always-visible **Skip · Shop now**, Play again |
 
-- **Empty layers:** image slots have an **Empty layer** button and image settings an **Empty** button. They add a transparent PNG the size of the component (`empty-WxH.png`, generated with a canvas in `componentPanel/emptyImage.ts`), which counts as a filled slot.
-- **Shared arrows and dots** (nav.ts) for Carousel, Carousel Set and Panorama (arrows only): icon (always icon only, as wide as the icon, clip-path), size, **Arrow X / Y** in % for the pair (default 50 / 50), **Arrow distance** in % of the width from outer edge to outer edge (default 90 %, 100 % = both edges), colour, hover-only; dot style, size, position (presets or **Custom X / Y** in **%**, default 50 / 50, same 0–100 rule via left + translate), colours.
-- **Gesture:** cursor (hand, mouse pointer, finger dot, touch ring) with fill and **outside** stroke (paint-order), size, shadow. Gestures: tap, double tap, swipe left/right (starts on the right), swipe up/down, one-way swipes, drag A to B, scratch, circle, **hover** (left and right, no press). Repeats, then a Pause during which it **fades out (0.25 s) and reappears at the start position** (no fade if Pause is 0); easing; appear after; stop after (max 30 s). Movement size = % of the banner's shorter side. Hide when: hover or touch (default), touch or click, never. Ripple (off by default), label, optional in backup. Presets: Tap, Swipe, Swipe up and down, Scratch, Drag, Peel, Rotate, Hover; the Components panel shows **one "Gesture" card** (presets in the settings dropdown). Never captures the pointer.
+- **Slots:** every image slot has Upload, Use an uploaded image, **Empty layer**, **drag and drop**, **↑ ↓ reorder** and ×. Image settings (e.g. in Carousel Set) have Upload, **Empty** and drag and drop. Empty = a transparent PNG the size of the component (`empty-WxH.png`, `componentPanel/emptyImage.ts`), which counts as a filled slot.
+- **Interaction hint:** `HINT_FIELD` in three.ts, off by default (a unit test checks every component).
+- **Shared arrows and dots** (nav.ts) for Carousel, Carousel Set and Panorama (arrows only): Arrows, Arrow icon (chevron, bold chevron, triangle, arrow; always icon only, box as wide as the icon, drawn with clip-path), Arrow size, **Arrow distance** (% of the width from outer edge to outer edge, default 90 %, never narrower than both arrows), **Arrow X / Y** (% for the pair, default 50 / 50), colour, hover-only. Dots: style, size, position (presets or **Custom X / Y** in %, default 50 / 50, via left + translate), colours. Arrow style, Arrow background and Arrow placement were removed.
+- **Carousel transitions** (transitions.ts): Slide, Fade, Pop, Windmill, Card slider, Flip. `transitionAt` (editor, TS) and `TRANSITION_JS` (runtime) must stay identical; a unit test compares them. Pop uses an overshoot easing. Carousel: "Transition" for Classic and Blur (Double, Card Deck and Cube Flow have built-in motion). Carousel Set: "Between slides" (the six plus Cube turn, None) and per layer ("Transition", keyframes in carouselset/index.ts, played when its slide appears, with its own delay and length).
+- **Depth Card:** follows the mouse on its own layer and on the whole page (`document` listeners; each move handled once), so layers on top such as a Carousel don't block it.
+- **Gesture:** cursor (hand, mouse pointer, finger dot, touch ring) with fill and **outside** stroke (paint-order), size, shadow. Gestures: tap, double tap, swipe left/right (starts on the right), swipe up/down, one-way swipes, drag A to B, scratch, circle, **hover** (left and right, no press). Repeats, then a Pause during which it **fades out (0.25 s) and reappears at the start position** (no fade if Pause is 0); easing; appear after; stop after (max 30 s). Movement size = % of the banner's shorter side. Hide when: hover or touch (default), touch or click, never. Ripple (off by default), label, optional in backup. Presets: Tap, Swipe, Swipe up and down, Scratch, Drag, Peel, Rotate, Hover; one "Gesture" card. Never captures the pointer.
 
 ## 8. Delivery workflow and pitfalls
 
 Full rules: **BANNR-PATCH-GUIDE.md**. In short:
 
 - Larger changes come as **bash update scripts inside an HTML artifact** (script in a textarea, Download/Copy buttons, "✔ Complete" check on the last line `exit $STATUS`). Small fixes come as a `cat > .bannr-fix.cjs` Node patch (or a `node -e` one-liner) pasted into Git Bash.
+- **The Download button is often blocked inside the chat.** The user copies the artifact's HTML into a local `setup-NAME.html`, opens it in the browser and downloads from there.
+- **Long replies can time out** (it happened once). Split big work into parts, each installable and testable on its own.
 - **Artifact rules:**
   - The chat splits text at a literal HTML doctype line, so long scripts must go in an artifact, never in a markdown code block.
   - **Never put triple backticks inside an artifact**; they end the outer code block and leave the artifact blank.
   - A raw closing script tag inside a script element breaks the artifact: write it as `<\/script>` in TS strings, and HTML-escape the ampersand and less-than characters inside the textarea.
   - Very large artifacts can come out blank: split into parts and keep the payload in a textarea.
 - **Patches** use exact find/replace pairs, are skipped if already applied, and fail loudly if the text isn't found. Read the current file (GitHub `main` or `cat`) first; never guess.
-  - **The new text must be unique.** The "already applied" check looks for the new text, so a replacement that is a shorter piece of the old text (e.g. deleting part of a line) is always skipped silently. For deletions, check that the old text is gone instead, or replace with a longer unique line.
+  - **The new text must be unique.** The "already applied" check looks for the new text, so a deletion (new text empty or a shorter piece of the old text) is always skipped silently. This happened twice (a backlog line, the Carousel Set `bgImage` lines). For deletions, remove with a regex and then **check that the old text is gone and `exit 1` if not**.
   - **Count brackets** when a patch rewrites an expression; one extra `)` broke the type check once. `npm run check` catches it.
+- **Stop before changing anything:** before renaming or removing something, grep `src` and `tests` for it, excluding the files the script updates, and `exit 1` with the list. This caught `widgets.test.ts` (Cascade) and `nav.spec.ts` (arrow settings).
+- **Shared modules** are used by several components: `nav.ts` (Carousel, Carousel Set, Panorama), `three.ts`, `transitions.ts`. A `nav.ts` change once broke `swipe.test.ts` (Panorama). Grep for imports and update every affected test.
 - **Renames of visible wording:** grep `src` and `tests` for the old text in the same script (unit tests check message strings, e.g. `emphasis.test.ts`, `animation.test.ts`), and update the tests in the same delivery.
 - **Tests:**
   - Count elements by their **own attributes** (`data-*`), not by shared class names.
   - Use made-up names like `not-a-component` for "unknown" cases.
   - Account for Fit zoom when dragging in browser tests.
   - Work out expected pixel values from the settings: e.g. Gesture Movement size 40% on a 300×250 banner = 100 px total = 50 px each way (not 40 px).
-  - Tell the user the expected test totals after each change (now 245 unit, 63 browser).
+  - **Tests that check defaults** (sample layers, counts, sizes) must change with the defaults (e.g. `carouselset.test.ts` counted 6 layers).
+  - **Fake DOMs** in unit tests only do what they implement: the tilt test's fake document doesn't forward events, so runtimes that need page-wide events listen on the element too.
+  - Tell the user the expected test totals after each change (now **253 unit, 75 browser**).
+- **Reading the repo:** `raw.githubusercontent.com/endlessmira/BANNR/main/PATH` works; github.com tree / search / commit pages and api.github.com are blocked, so ask the user for `ls` or `git ls-files` output.
 - **Line endings:** Windows CRLF breaks bash. Downloading avoids it; when pasting, set VS Code to LF.
 
 ## 9. Open items / backlog
@@ -155,7 +173,7 @@ Full rules: **BANNR-PATCH-GUIDE.md**. In short:
 3. **Adform event tracking:** wire `trackEvent` once the DHTML call is confirmed (needs the doc page).
 4. **Per-face / multiple click tags** (Cube faces, Adform `clickTAG2`, CM360 multiple exits), across all adapters.
 5. **Minification** of exported JS/CSS (the clickTag line must stay readable).
-6. **Somplo / Motionblender reference:** the demo link (demo.somplo.com/demo/434232369) couldn't be opened. Match the Gesture and Peel motion from screenshots or a recording if needed.
-7. **UX ideas offered, not built:** drag a label to change its number; tabs (Design / Animation / Component); changed-setting markers; multi-layer editing; pinned settings; an "Arrange ▾" menu to shorten the toolbar.
-8. **Small open choices:** no on/off for idle motion on Cube, Orbit, Panorama etc.; every component now has one card (presets are in Properties); a full-banner Lead Form covers the click layer; internal code names still say "loop" (optional rename).
-9. **Known limitations:** no dragging layers inside a Carousel Set (fields only); group contents not individually selectable; px bounce heights and slide distances aren't scaled for other sizes; an outside stroke on a full-banner layer is cut off (use the banner border); reduced motion isn't applied to entrance, emphasis and exit; the backup image is the final frame and 3D is drawn flat there; selecting layers under a full-banner Gesture needs the Gesture locked (or use the Layers panel).
+6. **Somplo / Motionblender reference:** demo.somplo.com/demo/434232369 couldn't be opened, and admin.somplo.com needs a login. Match motion from screenshots or still frames of a recording.
+7. **UX ideas offered, not built:** drag a label to change its number; tabs (Design / Animation / Component); changed-setting markers; multi-layer editing; pinned settings; an "Arrange ▾" menu to shorten the toolbar; hiding the number-box arrows.
+8. **Small open choices:** no on/off for idle motion on Cube, Orbit, Panorama etc.; a full-banner Lead Form covers the click layer; internal code names still say "loop"; rename Carousel "Product size" to "Slide size"; remove Carousel "Background colour"; hide the Empty button per component; tune transition motion (Windmill swing, Pop overshoot) after testing.
+9. **Known limitations:** no dragging layers inside a Carousel Set (fields only); group contents not individually selectable; px bounce heights and slide distances aren't scaled for other sizes; an outside stroke on a full-banner layer is cut off (use the banner border); reduced motion isn't applied to entrance, emphasis and exit; the backup image is the final frame and 3D is drawn flat there; selecting layers under a full-banner Gesture or a full-banner image needs it locked (or use the Layers panel); Image corners don't round Scratch's canvas; with Fit: Contain an image's own corners stay square; an Empty layer PNG keeps its size after the component is resized; old Carousel background images and Carousel Set slide backgrounds stay in saved projects but aren't shown.

@@ -27,6 +27,8 @@ Rules that must never be broken:
 6. **Keep each artifact under about 1,000 lines.** Bigger ones timed out or came out blank. Split the work into parts, for example 4a-1 and 4a-2, each installable and testable on its own.
 7. **The page checks itself:** it shows "✔ Complete" only if the script ends with the line `exit $STATUS`. Always end the script with that line.
 8. **Download is the safest way to save it:** the file is saved with LF line endings. Copy-pasted scripts on Windows can end up with CRLF and fail with `$'\r': command not found`.
+9. **The Download button may be blocked inside the chat** (the artifact runs in a sandboxed frame). Then the user copies the artifact's HTML into a local `setup-NAME.html`, double-clicks it to open it in the browser and clicks Download there. Say this in every delivery.
+10. **Keep replies short enough to finish.** A long reply (big artifact plus long text) once failed with a timeout. Split big work into parts (part 1, part 2), each installable and testable on its own.
 
 ### Template
 
@@ -147,6 +149,8 @@ Notes:
 - **Always quote the heredoc delimiter** (`'__BANNR_EOF__'`), so bash leaves `$`, backticks and backslashes in the content alone.
 - **Use `write` only for new files, or for files whose current content you know exactly.** For everything else, patch.
 - **Name scripts `setup-NAME.sh`.** `setup-*.sh` is in .gitignore, so the scripts never end up in commits.
+- **Stop before changing anything when other files depend on the change.** Before renaming or removing a setting, label, component or file, grep `src` and `tests` for it, exclude the files the script updates, and `exit 1` with the list if anything else uses it. This caught `widgets.test.ts` (Cascade) and `nav.spec.ts` (arrow settings).
+- **Check removals after the patch, and fail.** After deleting code, grep for the removed names and `exit 1` if they are still there. A warning alone is not enough: a leftover `const bg` only showed up later as a type error.
 - **New npm dependencies:** install them in the script with `node -e "require.resolve('pkg')" || npm install pkg@^x`.
 
 ## 4. The patch function (find and replace)
@@ -171,6 +175,7 @@ Rules:
 - **The old text must match the current file exactly,** including spaces and line breaks. If you don't have the file, ask the user to run `cat path/to/file` and paste the output first, or read it from the GitHub repository if you can open it. Never guess.
 - **Make each patch safe to run twice:** the new text should be unique, so a second run sees it and skips. When appending a block to the end of a file, check for a marker first (for example with `grep -q` in bash, or `s.includes('marker')` in Node).
 - **Watch out for deletions:** the patch skips when the new text is already in the file. If the new text is just a shorter piece of the old text (for example, removing part of a line), it is always there, so the patch is skipped silently. For deletions, check that the old text is gone instead, or replace it with a longer line that only exists after the change.
+- **Shared modules affect several components.** `nav.ts` (Carousel, Carousel Set, Panorama), `three.ts` (3D helpers, hint and tap settings) and `transitions.ts` are imported by more than one component. Grep for their imports and update every affected test (a `nav.ts` change once broke `swipe.test.ts`).
 - **Fail loudly.** Never skip a patch silently when the expected text isn't found.
 - **Strings inside the patch:** use template literals or String.raw for long snippets. Watch for quotes that clash with the outer string.
 
@@ -198,10 +203,12 @@ Pasted straight into Git Bash, in a normal code block in the chat:
 - **Work out expected pixels from the settings and the zoom.** Fit zoom makes the canvas smaller than 100%, and % settings depend on the banner size.
 - **When a change renames or moves something,** update the existing tests in the same script.
 - **Tell the user the expected total number of browser tests** after the change.
+- **Tests that check defaults** (sample layers, counts, sizes, labels) must change with the defaults. Grep the tests for the old default values before changing one.
+- **Fake DOMs in unit tests** only do what they implement (the tilt test's fake document doesn't forward events). When a runtime needs page-wide events, listen on the element itself as well as on `document`.
 
 ## 7. What to tell the user after each delivery
 
-1. **Saving the file:** download `setup-NAME.sh` into the `bannr` folder, after checking that the header says "✔ Complete".
+1. **Saving the file:** check that the header says "✔ Complete", then save `setup-NAME.sh` into the `bannr` folder. If the Download button does nothing in the chat, copy the artifact into `setup-NAME.html`, open that file in the browser and download from there.
 2. **Commands,** each in its own code block, because the user types them one at a time:
    - `bash setup-NAME.sh`
    - `npm run dev`
@@ -222,3 +229,9 @@ When the user pastes an error: identify whether the app or the test is wrong, ex
 ## 8. Prompt to paste into a new chat
 
 > I'm continuing the BANNR project. Repository: https://github.com/endlessmira/BANNR. Attached: BANNR-DEV-NOTE.md (current state, decisions, backlog), BANNR-PATCH-GUIDE.md (how to deliver changes), the original brief, and (if needed) bannr-core.txt / bannr-components.txt with the current code. The dev note wins where it disagrees with the brief. Deliver every change exactly as BANNR-PATCH-GUIDE.md describes, and end every delivery with the git add / commit / push steps after the tests pass. Ask me to `cat` any file you need to patch and don't have. Next task: [describe it].
+
+## 9. Reading the repository
+
+- `https://raw.githubusercontent.com/endlessmira/BANNR/main/PATH` works for any single file.
+- github.com tree, search and commit pages and api.github.com are usually blocked. When you need a file list, ask the user to run `ls path` or `git ls-files path` and paste it.
+- Read every file you patch before writing the patch. If a file can't be read, ask the user to `cat` it.
