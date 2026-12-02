@@ -42,25 +42,22 @@ const LAYER: SettingsSchema = {
   duration: { type: 'number', label: 'Length', default: 0.5, min: 0.1, max: 5, step: 0.1, suffix: 's' },
 };
 
-const sample = (bg: string, n: number): ResolvedItem => ({
-  bgColor: bg,
-  layers: [
-    { kind: 'image', place: 'center', w: 55, h: 55, effect: 'zoom', delay: 0, duration: 0.5 },
-    { kind: 'text', text: `Headline ${n}`, place: 'bottom', w: 90, h: 20, effect: 'slide-up', delay: 0.3, duration: 0.5 },
-  ],
-});
+const sample = (bg: string): ResolvedItem => ({ bgColor: bg, layers: [{ ...FIRST_LAYER }] });
+
+/** Every slide starts with one image layer; more layers are added with "+ Add layer". */
+const FIRST_LAYER: ResolvedItem = { kind: 'image', place: 'center', w: 55, h: 55, effect: 'zoom', delay: 0, duration: 0.5 };
 
 const SLIDE: SettingsSchema = {
   bgColor: { type: 'color', label: 'Background colour', default: '#ffffff' },
   bgImage: { type: 'image', label: 'Background image', default: '' },
   bgFit: { type: 'select', label: 'Background fit', default: 'cover', options: [['cover', 'Cover'], ['contain', 'Contain']] },
-  layers: { type: 'group', label: 'Layers', itemLabel: 'Layer', min: 0, max: 4, layout: 'list', fields: LAYER, default: [] },
+  layers: { type: 'group', label: 'Layers', itemLabel: 'Layer', min: 0, max: 4, layout: 'list', fields: LAYER, default: [FIRST_LAYER] },
 };
 
 const SCHEMA: SettingsSchema = {
   slides: {
     type: 'group', label: 'Slides', itemLabel: 'Slide', min: 2, max: 6, layout: 'tabs', fields: SLIDE,
-    default: [sample('#f2a902', 1), sample('#22d3ee', 2), sample('#ff3ea5', 3)], selectProp: 'editSlide',
+    default: [sample('#f2a902'), sample('#22d3ee'), sample('#ff3ea5')], selectProp: 'editSlide',
   },
   editSlide: { type: 'number', label: 'Slide shown in the editor', default: 1, min: 1, max: 6, step: 1, hidden: true },
   transition: {

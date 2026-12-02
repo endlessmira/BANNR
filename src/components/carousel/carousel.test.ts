@@ -11,7 +11,7 @@ const count = (html: string, s: string) => html.split(s).length - 1;
 describe('carousel render', () => {
   it('is registered and needs at least two products', () => {
     expect(listComponents().map((d) => d.type)).toContain('carousel');
-    expect(missingSlots(carousel, { items: imgs(1) })).toEqual(['Products']);
+    expect(missingSlots(carousel, { items: imgs(1) })).toEqual(['Slides']);
     expect(missingSlots(carousel, { items: imgs(2) })).toEqual([]);
   });
 
@@ -34,7 +34,7 @@ describe('carousel render', () => {
   });
 
   it('double change and blur have a background layer per slide; card deck hides arrows', () => {
-    expect(carousel.render(resolveProps(carousel, {}, 'change'), {}, ctx).html.match(/class="bc3-ph" style="background:[^"]*;opacity:/g)).toHaveLength(4);
+    expect(carousel.render(resolveProps(carousel, { style: 'change' }), {}, ctx).html).not.toContain('class="bcc-bg"'); // Double Change and background images removed
     expect(carousel.render(resolveProps(carousel, {}, 'blur'), {}, ctx).html).toContain('class="bcc-bg bcc-blur"');
     expect(carousel.render(resolveProps(carousel, {}, 'deck'), {}, ctx).html).not.toContain('data-nav');
   });

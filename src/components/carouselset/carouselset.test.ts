@@ -15,13 +15,13 @@ const slidesOf = (p: ResolvedProps) => p.slides as ResolvedItem[];
 const layersOf = (s: ResolvedItem) => s.layers as ResolvedItem[];
 
 describe('carousel set settings', () => {
-  it('is registered with a valid schema and three sample slides of two layers', () => {
+  it('is registered with a valid schema and three sample slides of one image layer', () => {
     expect(listComponents().map((d) => d.type)).toContain('carouselset');
     expect(schemaIssues(carouselset)).toEqual([]);
     const p = defaultProps(carouselset);
     expect(slidesOf(p)).toHaveLength(3);
-    expect(layersOf(slidesOf(p)[0]!)).toHaveLength(2);
-    expect(layersOf(slidesOf(p)[0]!)[1]).toMatchObject({ kind: 'text', text: 'Headline 1', effect: 'slide-up', fontFamily: 'Arial' });
+    expect(layersOf(slidesOf(p)[0]!)).toHaveLength(1);
+    expect(layersOf(slidesOf(p)[0]!)[0]).toMatchObject({ kind: 'image', place: 'center', effect: 'zoom' });
   });
 
   it('limits slides to 2–6 and layers to 4, filling in every setting', () => {
@@ -47,10 +47,10 @@ describe('carousel set render', () => {
     const p = defaultProps(carouselset);
     const html = carouselset.render(p, {}, ctx).html;
     expect(count(html, 'data-s="')).toBe(3);
-    expect(count(html, 'data-fx="')).toBe(6);
+    expect(count(html, 'data-fx="')).toBe(3); // one image layer per slide
     expect(count(html, 'data-i="')).toBe(3);
     expect(html).toContain('class="bcs-s bcs-on" data-s="0"');
-    expect(html).toContain('Headline 2');
+    expect(html).not.toContain('Headline'); // no sample text layers any more
     expect(carouselset.render(resolveProps(carouselset, { editSlide: 2 }), {}, ctx).html).toContain('class="bcs-s bcs-on" data-s="1"');
     const backup = carouselset.backupState(resolveProps(carouselset, { editSlide: 3 }), {}, ctx).html;
     expect(backup).toContain('class="bcs bcs-still"');

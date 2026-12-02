@@ -2,7 +2,7 @@
 
 Browser-based HTML5 banner builder: drag-and-drop editor, animation, 25 interactive rich media components, and export of ad-server-ready zips for **Adform, CM360, DV360 and The Trade Desk**. Everything runs client-side.
 
-Status: **Phases 1–7 done**, plus beta-test fixes. **All verified:** 250 Vitest unit tests (46 files) and 72 Playwright browser tests passing. Latest work: one-decimal timeline times and the "Animation" label (Timeline and Preview), the Space key rule (types only in text fields, everywhere else switches mode), and the remaining "loop" wording in Properties, warnings and the export checklist renamed to "animation". Everything is committed and pushed.
+Status: **Phases 1–7 done**, plus beta-test fixes. **All verified:** 250 Vitest unit tests (46 files) and 73 Playwright browser tests passing. Latest work: one-decimal timeline times and the "Animation" label (Timeline and Preview), the Space key rule (types only in text fields, everywhere else switches mode), and the remaining "loop" wording in Properties, warnings and the export checklist renamed to "animation". Everything is committed and pushed.
 
 Repository: **https://github.com/endlessmira/BANNR** (branch `main`, remote `origin`).
 
@@ -92,6 +92,7 @@ Export: one zip per size named `{PROJECT_NAME}_{PLATFORM}_{W}x{H}.zip`, index.ht
 - **Toolbar:** Add text, **Add shape** (one button; Rectangle or Ellipse is chosen in Properties › **Shape**, a default layer name follows the shape), CTA, Img, Components.
 - **Colours:** every colour field has an **opacity %** (hex at 100%, rgba() below).
 - **Drag and drop:** a dashed **drop area** over the banner while images, component cards or toolbar layers are dragged (`DropOverlay.tsx`, `dropKind.ts`). **Text, Shape and CTA** toolbar buttons can be dragged onto the banner and land centred on the drop point (`ELEMENT_DRAG_TYPE`). Component **image slots and image settings** accept dropped files (`useFileDrop` in `dropFiles.ts`; several files fill a slot up to its max). Files dropped outside a drop area are ignored instead of opening in the browser.
+- **Slots:** every image slot has **↑ ↓** buttons to reorder its images.
 - **Corners:** images, CTAs, text and rectangles have a **Corners** section (Corner radius, open by default; moved out of Stroke). Components have **Corner radius** (whole layer) and **Image corners** (every img inside, `!important`), stored as `corners` on the component element.
 - **Strokes:** always **outside** the layer (CSS outline). The banner border stays inside.
 - **Image layers:** Fit, plus **Fill banner**, **Fit inside banner**, **Original proportions**. Background image via Banner settings.
@@ -115,7 +116,7 @@ Shared runtime (`bannr.*`): `gesture` (tap = under 10 px and 300 ms; a drag neve
 |---|---|
 | Motion | Animated Gradient (bottom layer, CSS only), **Gesture** |
 | 3D | **Cube** (Style: full / half), **Flip** (Flip Card and Flip Parallax in one card; Style: one card / two halves), **Depth Card** (type `tilt`; presets Deep layers, Rocker), Orbit Carousel |
-| Carousel | **Carousel** (Classic, Double, Double Change, Blur, Card Deck and Cube Flow, all in one card), **Carousel Set** (2–6 slides × 4 image/text layers, per-layer entrances, slide/fade/cube transitions), Card Swipe, Panorama Scroller |
+| Carousel | **Carousel** (Classic, Double, Blur, Card Deck and Cube Flow, all in one card; images in the **Slides** slot; no background images and no Double Change, use Carousel Set for backgrounds), **Carousel Set** (2–6 slides × up to 4 image/text layers; every slide starts with **one image layer**; **+ Add slide** and **Duplicate** next to the slide tabs; per-layer entrances, slide/fade/cube transitions), Card Swipe, Panorama Scroller |
 | Reveal | Scratch (canvas), Peel (always-visible curled corner, repeating peek, hover lift, 3D shading), **50:50** (type `wipe`; presets Wipe, 50:50 Box), Hover Reveal, Zoom |
 | Widgets | **Counter** (presets Discount, Sold counter), Countdown (explicit time zone, default Prague), Clock, Lead Form (HTTPS endpoint + privacy link required, consent can't be removed, warning on every platform; preview simulates sending) |
 | Games | Memory, Catch Falling Objects, Slice, Drag and Drop. Shared engine: start/win/lose screens, HUD, always-visible **Skip · Shop now**, Play again |

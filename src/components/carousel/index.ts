@@ -14,7 +14,7 @@ import type {
 export type CarouselStyle = 'classic' | 'double' | 'change' | 'blur' | 'deck' | 'cubeflow';
 
 const STYLES: ReadonlyArray<readonly [string, string]> = [
-  ['classic', 'Classic'], ['double', 'Double (two visible)'], ['change', 'Double Change (background changes)'],
+  ['classic', 'Classic'], ['double', 'Double (two visible)'], // Double Change removed: Carousel Set has backgrounds
   ['blur', 'Blur (blurred background)'], ['deck', 'Card Deck'], ['cubeflow', 'Cube Flow (two per slide, cube turn)'],
 ];
 
@@ -55,7 +55,7 @@ const SCHEMA: SettingsSchema = {
     type: 'number', label: 'Auto-advance stops after', default: 15, min: 3, max: 30, suffix: 's',
     help: 'Keeps the banner within the animation limit (30 s by default).',
   },
-  loop: { type: 'toggle', label: 'Loop (wrap around)', default: true, help: 'Double and Double Change need at least 3 products to loop.' },
+  loop: { type: 'toggle', label: 'Loop (wrap around)', default: true, help: 'Double needs at least 3 slides to loop.' },
   speed: { type: 'slider', label: 'Transition duration', default: 0.5, min: 0.2, max: 1.5, step: 0.1, suffix: 's' },
   itemScale: { type: 'slider', label: 'Product size', default: 80, min: 50, max: 100, step: 5, suffix: '%' },
   fit: { type: 'select', label: 'Image fit', default: 'contain', options: [['contain', 'Contain'], ['cover', 'Cover']] },
@@ -76,8 +76,7 @@ function bgLayer(s: ResolvedSlot | undefined, i: number, on: boolean): string {
 function output(p: ResolvedProps, slots: ResolvedSlots, ctx: ComponentRenderCtx, backup: boolean) {
   const style = String(p.style);
   const fit = String(p.fit);
-  const imgs = (slots.items ?? []).filter((s) => s.kind === 'image');
-  const bgImgs = (slots.backgrounds ?? []).filter((s) => s.kind === 'image');
+  const imgs = (slots.items ?? []).filter((s) => s.kind === 'image'); // the slides
   const count = imgs.length > 0 ? imgs.length : 4;
   const item = (i: number): string => `<div class="bcc-c">${faceContent(imgs[i], fit, i, String(i + 1))}</div>`;
 
@@ -97,14 +96,11 @@ function output(p: ResolvedProps, slots: ResolvedSlots, ctx: ComponentRenderCtx,
     return `<div class="bcc-i${style === 'cubeflow' ? ' bcc-pair' : ''}" style="transform:${t};opacity:${q.op};z-index:${q.z}">${h}</div>`;
   }).join('');
 
-  let bg = '';
-  if (style === 'blur') {
-    bg = `<div class="bcc-bg bcc-blur">${contents.map((_, i) => bgLayer(imgs[i], i, i === 0)).join('')}</div>`;
-  } else if (style === 'change') {
-    bg = `<div class="bcc-bg">${contents.map((_, i) => bgLayer(bgImgs.length > 0 ? bgImgs[i % bgImgs.length] : undefined, i, i === 0)).join('')}</div>`;
-  } else if (bgImgs[0]) {
-    bg = `<div class="bcc-static">${bgLayer(bgImgs[0], 0, true)}</div>`;
-  }
+  // Blur: a blurred copy of each slide fills the background. No other background images
+  // (Carousel Set has slides with their own backgrounds).
+  const bg = style === 'blur'
+    ? `<div class="bcc-bg bcc-blur">${contents.map((_, i) => bgLayer(imgs[i], i, i === 0)).join('')}</div>`
+    : '';
 
   const nav = p.arrows === true
     ? '<button type="button" class="bcc-nav bcc-prev" data-nav="prev" aria-label="Previous">‹</button>' +
@@ -229,7 +225,6 @@ export const carousel: ComponentDefinition = {
   presets: [
     { id: 'classic', label: 'Classic', description: 'One product at a time on your own background.', props: { style: 'classic' } },
     { id: 'double', label: 'Double', description: 'Two products visible at the same time.', props: { style: 'double', itemScale: 90 } },
-    { id: 'change', label: 'Double Change', description: 'Two products; the background image changes with each slide.', props: { style: 'change', itemScale: 90 } },
     { id: 'blur', label: 'Blur', description: 'A blurred copy of the product fills the background.', props: { style: 'blur' } },
     { id: 'deck', label: 'Card Deck', description: 'Products as a stacked deck of cards.', props: { style: 'deck', itemScale: 75, arrows: false } },
     { id: 'cubeflow', label: 'Cube Flow', description: 'Two products per slide; slides turn like a cube.', props: { style: 'cubeflow', itemScale: 90 } },
@@ -239,8 +234,7 @@ export const carousel: ComponentDefinition = {
   recommendedSizes: ['480x480', '300x250', '300x600', '970x250'],
   settingsSchema: SCHEMA,
   slots: [
-    { name: 'items', label: 'Products', kind: 'image', required: true, min: 2, max: 8 },
-    { name: 'backgrounds', label: 'Backgrounds (one per slide for Double Change)', kind: 'image', max: 8 },
+    { name: 'items', label: 'Slides', kind: 'image', required: true, min: 2, max: 8 },
   ],
   capturesPointer: true,
   emits: ['interaction_start', 'slide_change'],

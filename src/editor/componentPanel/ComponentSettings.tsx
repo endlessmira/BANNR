@@ -180,6 +180,14 @@ function GroupEditor({ field, items, onChange, prefix, onNotice, onSelect, initi
     onChange([...items, defaultItem(field.fields)]);
     pick(items.length);
   };
+  const duplicate = (i: number) => {
+    const it = items[i];
+    if (!it || items.length >= field.max) return;
+    const next = [...items];
+    next.splice(i + 1, 0, JSON.parse(JSON.stringify(it)) as ResolvedItem);
+    onChange(next);
+    pick(i + 1);
+  };
   const remove = (i: number) => {
     if (items.length <= field.min) return;
     onChange(items.filter((_, j) => j !== i));
@@ -213,7 +221,7 @@ function GroupEditor({ field, items, onChange, prefix, onNotice, onSelect, initi
             </button>
           ))}
           {items.length < field.max && (
-            <button type="button" className="mini" aria-label={`Add ${lower}`} title={`Add ${lower}`} onClick={add}>+</button>
+            <button type="button" className="secondary small-btn" aria-label={`Add ${lower}`} title={`Add ${lower}`} onClick={add}>+ Add {lower}</button>
           )}
         </div>
         {it && (
@@ -224,6 +232,8 @@ function GroupEditor({ field, items, onChange, prefix, onNotice, onSelect, initi
                 onClick={() => move(cur, 1)}>→</button>
               <button type="button" className="mini" aria-label={`Remove ${name(cur)}`} disabled={items.length <= field.min}
                 onClick={() => remove(cur)}>Remove</button>
+              <button type="button" className="mini" aria-label={`Duplicate ${name(cur)}`} disabled={items.length >= field.max}
+                onClick={() => duplicate(cur)}>Duplicate</button>
             </div>
             {body(it, cur)}
           </div>
@@ -270,6 +280,13 @@ function SlotEditor({ el, slot, onNotice }: SlotProps) {
   const set = (vs: SlotValue[]) => setSlotValues(el.id, slot.name, vs);
   const images = Object.values(assets ?? {}).filter((a) => a.kind === 'image');
   const canAdd = values.length < max;
+  const move = (i: number, j: number) => {
+    if (j < 0 || j >= values.length) return;
+    const next = [...values];
+    const [x] = next.splice(i, 1);
+    if (x) next.splice(j, 0, x);
+    set(next);
+  };
   const drop = useFileDrop((files) => {
     if (slot.kind !== 'image') return;
     const room = Math.max(1, max - values.length);
@@ -294,6 +311,10 @@ function SlotEditor({ el, slot, onNotice }: SlotProps) {
             <input className="ti" aria-label={`${slot.label} ${i + 1}`} value={v.text}
               onChange={(e) => set(values.map((x, j): SlotValue => (j === i ? { kind: 'text', text: e.target.value } : x)))} />
           )}
+          <button type="button" className="mini" aria-label={`Move ${slot.label} ${i + 1} up`} disabled={i === 0}
+            onClick={() => move(i, i - 1)}>↑</button>
+          <button type="button" className="mini" aria-label={`Move ${slot.label} ${i + 1} down`} disabled={i >= values.length - 1}
+            onClick={() => move(i, i + 1)}>↓</button>
           <button type="button" className="mini" aria-label={`Remove ${slot.label} ${i + 1}`}
             onClick={() => set(values.filter((_, j) => j !== i))}>×</button>
         </div>
