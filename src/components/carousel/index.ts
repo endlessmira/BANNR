@@ -2,6 +2,7 @@ import { px, round, rule, safeColor } from '@/renderer/css';
 import { escapeHtml } from '@/renderer/escape';
 import { HINT_FIELD, TAP_FIELD, THREE_CSS, faceContent } from '../three';
 import { NAV_BCC, NAV_FIELDS, navCss } from '../nav';
+import { TRANSITIONS, TRANSITION_JS, transitionAt } from '../transitions';
 import type {
   ComponentDefinition, ComponentRenderCtx, ResolvedProps, ResolvedSlot, ResolvedSlots, SettingsSchema,
 } from '../types';
@@ -33,7 +34,7 @@ export function offsetOf(i: number, pos: number, n: number, loop: boolean, shift
 
 export interface Placement { t: string; op: number; z: number }
 
-export function placeUnit(style: string, o: number, d: number): Placement {
+export function placeUnit(style: string, o: number, d: number, tr = 'slide'): Placement {
   if (style === 'deck') {
     if (o < 0) return { t: `translateX(${r3(o * 120)}%) rotate(${r3(o * 12)}deg)`, op: r3(Math.max(0, 1 + o)), z: 200 };
     return {
@@ -44,11 +45,14 @@ export function placeUnit(style: string, o: number, d: number): Placement {
   if (style === 'cubeflow') {
     return { t: `translateZ(${r3(-d)}px) rotateY(${r3(o * 90)}deg) translateZ(${r3(d)}px)`, op: Math.abs(o) < 1 ? 1 : 0, z: 1 };
   }
+  // One slide at a time (Classic, Blur): the chosen transition.
+  if (visibleCount(style) === 1) { const [t, op, z] = transitionAt(tr, o); return { t, op, z }; }
   return { t: `translateX(${r3(o * 100)}%)`, op: 1, z: 1 };
 }
 
 const SCHEMA: SettingsSchema = {
   style: { type: 'select', label: 'Style', default: 'classic', options: STYLES },
+  transition: { type: 'select', label: 'Transition', default: 'slide', options: TRANSITIONS, when: { key: 'style', is: ['classic', 'blur'] } },
   autoAdvance: { type: 'toggle', label: 'Auto-advance', default: true },
   interval: { type: 'slider', label: 'Seconds per slide', default: 3, min: 1, max: 10, step: 0.5, suffix: 's' },
   autoStop: {
@@ -90,7 +94,7 @@ function output(p: ResolvedProps, slots: ResolvedSlots, ctx: ComponentRenderCtx,
   const d = round(ctx.width / 2);
 
   const units = contents.map((h, i) => {
-    const q = placeUnit(style, offsetOf(i, 0, n, loopOn, shift), d);
+    const q = placeUnit(style, offsetOf(i, 0, n, loopOn, shift), d, String(p.transition));
     // 3D does not survive the backup renderer: the front slide is drawn flat there.
     const t = backup && style === 'cubeflow' && q.op > 0 ? 'none' : q.t;
     return `<div class="bcc-i${style === 'cubeflow' ? ' bcc-pair' : ''}" style="transform:${t};opacity:${q.op};z-index:${q.z}">${h}</div>`;
@@ -148,19 +152,21 @@ const RUNTIME = String.raw`bannr.define('carousel', function (el, p) {
     var lo = -n / 2 + shift;
     return (((o - lo) % n) + n) % n + lo;
   }
+  var TR = ${TRANSITION_JS}, tr = String(p.transition || 'slide');
   function place(o) {
     if (style === 'deck') {
       if (o < 0) return ['translateX(' + r(o * 120) + '%) rotate(' + r(o * 12) + 'deg)', r(Math.max(0, 1 + o)), 200];
       return ['translate(' + r(o * 6) + '%,' + r(o * 4) + '%) scale(' + r(Math.max(0.5, 1 - o * 0.08)) + ')', o > 3 ? 0 : 1, 100 - Math.round(o * 10)];
     }
     if (style === 'cubeflow') return ['translateZ(' + r(-d) + 'px) rotateY(' + r(o * 90) + 'deg) translateZ(' + r(d) + 'px)', Math.abs(o) < 1 ? 1 : 0, 1];
+    if (vis === 1) return TR(tr, o);
     return ['translateX(' + r(o * 100) + '%)', 1, 1];
   }
   function draw(anim) {
     for (var i = 0; i < n; i++) {
       var o = offset(i), q = place(o), s = units[i].style;
       var jump = last[i] !== undefined && Math.abs(o - last[i]) > n / 2;
-      s.transition = anim && !jump ? 'transform ' + dur + 's cubic-bezier(.22,1,.36,1),opacity ' + dur + 's ease' : 'none';
+      s.transition = anim && !jump ? 'transform ' + dur + 's ' + (tr === 'pop' && vis === 1 ? 'cubic-bezier(.34,1.56,.64,1)' : 'cubic-bezier(.22,1,.36,1)') + ',opacity ' + dur + 's ease' : 'none';
       s.transform = q[0]; s.opacity = String(q[1]); s.zIndex = String(q[2]);
       last[i] = o;
     }

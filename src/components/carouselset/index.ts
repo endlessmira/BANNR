@@ -3,6 +3,7 @@ import { escapeHtml, escapeText } from '@/renderer/escape';
 import { offsetOf } from '../carousel';
 import { HINT_FIELD, TAP_FIELD, THREE_CSS, faceContent } from '../three';
 import { NAV_BCS, NAV_FIELDS, navCss } from '../nav';
+import { TRANSITION_JS } from '../transitions';
 import type { ComponentDefinition, ComponentRenderCtx, ResolvedItem, ResolvedProps, SettingsSchema } from '../types';
 
 /**
@@ -17,6 +18,7 @@ const CUSTOM = { key: 'place', is: ['custom'] } as const;
 const FX: ReadonlyArray<readonly [string, string]> = [
   ['none', 'None'], ['fade', 'Fade'], ['slide-left', 'Slide left ←'], ['slide-right', 'Slide right →'],
   ['slide-up', 'Slide up ↑'], ['slide-down', 'Slide down ↓'], ['zoom', 'Zoom'], ['grow', 'Grow'], ['shrink', 'Shrink'], ['blur', 'Blur'],
+  ['pop', 'Pop'], ['windmill', 'Windmill'], ['card', 'Card slider'], ['flip', 'Flip'],
 ];
 
 const LAYER: SettingsSchema = {
@@ -37,7 +39,7 @@ const LAYER: SettingsSchema = {
   y: { type: 'number', label: 'Y', default: 10, min: -50, max: 150, suffix: '%', when: CUSTOM },
   w: { type: 'number', label: 'Width', default: 60, min: 1, max: 100, suffix: '%', when: SIZED },
   h: { type: 'number', label: 'Height', default: 40, min: 1, max: 100, suffix: '%', when: SIZED },
-  effect: { type: 'select', label: 'Entrance', default: 'fade', options: FX },
+  effect: { type: 'select', label: 'Transition', default: 'fade', options: FX, help: 'Plays when the slide appears.' },
   delay: { type: 'number', label: 'Delay', default: 0, min: 0, max: 10, step: 0.1, suffix: 's' },
   duration: { type: 'number', label: 'Length', default: 0.5, min: 0.1, max: 5, step: 0.1, suffix: 's' },
 };
@@ -62,7 +64,7 @@ const SCHEMA: SettingsSchema = {
   editSlide: { type: 'number', label: 'Slide shown in the editor', default: 1, min: 1, max: 6, step: 1, hidden: true },
   transition: {
     type: 'select', label: 'Between slides', default: 'slide',
-    options: [['slide', 'Slide'], ['fade', 'Fade'], ['cube', 'Cube turn'], ['none', 'None']],
+    options: [['slide', 'Slide'], ['fade', 'Fade'], ['pop', 'Pop'], ['windmill', 'Windmill'], ['card', 'Card slider'], ['flip', 'Flip'], ['cube', 'Cube turn'], ['none', 'None']],
   },
   speed: { type: 'slider', label: 'Transition duration', default: 0.6, min: 0.2, max: 1.5, step: 0.1, suffix: 's' },
   autoAdvance: { type: 'toggle', label: 'Auto-advance', default: true },
@@ -168,6 +170,10 @@ const KEYFRAMES = [
   ['slide-up', 'opacity:0;transform:translateY(40%)'], ['slide-down', 'opacity:0;transform:translateY(-40%)'],
   ['zoom', 'opacity:0;transform:scale(.2)'], ['grow', 'transform:scale(.5)'], ['shrink', 'transform:scale(1.5)'],
   ['blur', 'opacity:0;filter:blur(12px)'],
+  ['pop', 'opacity:0;transform:scale(.3)}60%{opacity:1;transform:scale(1.08)'],
+  ['windmill', 'opacity:0;transform:translateY(150%) rotate(-45deg) translateY(-150%)'],
+  ['card', 'opacity:0;transform:translateX(60%) scale(.85)'],
+  ['flip', 'opacity:0;transform:perspective(600px) rotateY(90deg)'],
 ] as const;
 
 const STYLES =
@@ -202,18 +208,19 @@ const RUNTIME = String.raw`bannr.define('carouselset', function (el, p) {
   el.style.touchAction = 'pan-y';
   function r(v) { return Math.round(v * 1000) / 1000; }
   function offset(i) { var o = i - pos; return loop ? (((o + n / 2) % n) + n) % n - n / 2 : o; }
+  var TR = ${TRANSITION_JS};
   function place(o) {
     var a = Math.abs(o);
     if (tr === 'cube') return ['translateZ(' + (-d) + 'px) rotateY(' + r(o * 90) + 'deg) translateZ(' + d + 'px)', a < 1 ? 1 : 0];
-    if (tr === 'slide') return ['translateX(' + r(o * 100) + '%)', 1];
+    if (tr !== 'none') return TR(tr, o); // slide, fade, pop, windmill, card, flip
     return ['none', tr === 'fade' ? r(Math.max(0, 1 - a)) : (a < 0.5 ? 1 : 0)];
   }
   function draw(anim) {
     for (var i = 0; i < n; i++) {
       var o = offset(i), q = place(o), s = slides[i].style;
       var jump = last[i] !== undefined && Math.abs(o - last[i]) > n / 2;
-      s.transition = anim && dur && !jump ? 'transform ' + dur + 's cubic-bezier(.22,1,.36,1),opacity ' + dur + 's ease' : 'none';
-      s.transform = q[0]; s.opacity = String(q[1]); s.zIndex = Math.abs(o) < 0.5 ? '2' : '1';
+      s.transition = anim && dur && !jump ? 'transform ' + dur + 's ' + (tr === 'pop' ? 'cubic-bezier(.34,1.56,.64,1)' : 'cubic-bezier(.22,1,.36,1)') + ',opacity ' + dur + 's ease' : 'none';
+      s.transform = q[0]; s.opacity = String(q[1]); s.zIndex = tr === 'card' ? String(q[2]) : Math.abs(o) < 0.5 ? '2' : '1';
       last[i] = o;
     }
   }

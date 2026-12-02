@@ -2,7 +2,7 @@
 
 Browser-based HTML5 banner builder: drag-and-drop editor, animation, 25 interactive rich media components, and export of ad-server-ready zips for **Adform, CM360, DV360 and The Trade Desk**. Everything runs client-side.
 
-Status: **Phases 1–7 done**, plus beta-test fixes. **All verified:** 250 Vitest unit tests (46 files) and 73 Playwright browser tests passing. Latest work: one-decimal timeline times and the "Animation" label (Timeline and Preview), the Space key rule (types only in text fields, everywhere else switches mode), and the remaining "loop" wording in Properties, warnings and the export checklist renamed to "animation". Everything is committed and pushed.
+Status: **Phases 1–7 done**, plus beta-test fixes. **All verified:** 253 Vitest unit tests (47 files) and 75 Playwright browser tests passing. Latest work: one-decimal timeline times and the "Animation" label (Timeline and Preview), the Space key rule (types only in text fields, everywhere else switches mode), and the remaining "loop" wording in Properties, warnings and the export checklist renamed to "animation". Everything is committed and pushed.
 
 Repository: **https://github.com/endlessmira/BANNR** (branch `main`, remote `origin`).
 
@@ -92,6 +92,7 @@ Export: one zip per size named `{PROJECT_NAME}_{PLATFORM}_{W}x{H}.zip`, index.ht
 - **Toolbar:** Add text, **Add shape** (one button; Rectangle or Ellipse is chosen in Properties › **Shape**, a default layer name follows the shape), CTA, Img, Components.
 - **Colours:** every colour field has an **opacity %** (hex at 100%, rgba() below).
 - **Drag and drop:** a dashed **drop area** over the banner while images, component cards or toolbar layers are dragged (`DropOverlay.tsx`, `dropKind.ts`). **Text, Shape and CTA** toolbar buttons can be dragged onto the banner and land centred on the drop point (`ELEMENT_DRAG_TYPE`). Component **image slots and image settings** accept dropped files (`useFileDrop` in `dropFiles.ts`; several files fill a slot up to its max). Files dropped outside a drop area are ignored instead of opening in the browser.
+- **Carousel transitions** (`components/transitions.ts`, TS + identical runtime JS, unit-tested to match): Slide (default), Fade, Pop, Windmill, Card slider, Flip. Carousel: "Transition" for Classic and Blur. Carousel Set: the same between slides (plus Cube turn, None), and per layer ("Transition", was "Entrance", played when its slide appears).
 - **Slots:** every image slot has **↑ ↓** buttons to reorder its images.
 - **Corners:** images, CTAs, text and rectangles have a **Corners** section (Corner radius, open by default; moved out of Stroke). Components have **Corner radius** (whole layer) and **Image corners** (every img inside, `!important`), stored as `corners` on the component element.
 - **Strokes:** always **outside** the layer (CSS outline). The banner border stays inside.
