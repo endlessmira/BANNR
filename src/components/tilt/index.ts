@@ -83,15 +83,24 @@ const RUNTIME = String.raw`bannr.define('tilt', function (el, p) {
     lp.start();
   }
   function rest() { active = false; tx = 0; ty = 0; lp.start(); }
-  function hover(e) { if (e.pointerType === 'mouse') aim(e); }
-  function leave(e) { if (e.pointerType === 'mouse') rest(); }
+  var inside = false, lastMove = null;
+  function hover(e) {
+    if (e.pointerType !== 'mouse' || e === lastMove) return;
+    lastMove = e;
+    var r = el.getBoundingClientRect(), rw = r.width || 1, rh = r.height || 1;
+    if (e.clientX >= r.left && e.clientX <= r.left + rw && e.clientY >= r.top && e.clientY <= r.top + rh) { inside = true; aim(e); }
+    else if (inside) { inside = false; rest(); }
+  }
+  function leave(e) { if (e.pointerType === 'mouse' && inside && !e.relatedTarget) { inside = false; rest(); } }
   function orient(e) {
     if (active || e.gamma == null || e.beta == null) return;
     tx = -clamp((e.beta - 45) / 45) * max; ty = clamp(e.gamma / 45) * max; touched = true; lp.start();
   }
   var stopHint = p.hint ? bannr.hint(root, 1500) : function () {};
+  // On the layer itself, and on the whole page so layers on top (e.g. a Carousel) don't block it.
   el.addEventListener('pointermove', hover);
   el.addEventListener('pointerleave', leave);
+  if (document.addEventListener) { document.addEventListener('pointermove', hover); document.addEventListener('pointerout', leave); }
   if (p.deviceTilt && window.DeviceOrientationEvent) window.addEventListener('deviceorientation', orient);
   var off = bannr.gesture(el, {
     start: function () { stopHint(); },
@@ -103,6 +112,7 @@ const RUNTIME = String.raw`bannr.define('tilt', function (el, p) {
     lp.stop(); off(); stopHint();
     el.removeEventListener('pointermove', hover);
     el.removeEventListener('pointerleave', leave);
+    if (document.removeEventListener) { document.removeEventListener('pointermove', hover); document.removeEventListener('pointerout', leave); }
     if (window.removeEventListener) window.removeEventListener('deviceorientation', orient);
   } };
 });`;

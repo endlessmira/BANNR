@@ -102,19 +102,12 @@ function insert(ref: AssetRef, target: UploadTarget, fileName: string): void {
     return;
   }
 
-  const w0 = ref.width ?? 150;
-  const h0 = ref.height ?? 150;
-  const scale = Math.min(1, (size.width * 0.8) / w0, (size.height * 0.8) / h0);
-  const w = Math.max(1, Math.round(w0 * scale));
-  const h = Math.max(1, Math.round(h0 * scale));
+  // New images fit inside the banner (same as the "Fit inside banner" button).
   const z = size.elements.reduce((m, e) => Math.max(m, e.zIndex), 0) + 1;
   const el = createImage({
     assetId: ref.id,
     name: fileName.replace(/\.[^.]+$/, '') || 'Image',
-    x: Math.round((size.width - w) / 2),
-    y: Math.round((size.height - h) / 2),
-    width: w,
-    height: h,
+    x: 0, y: 0, width: size.width, height: size.height, // fit inside the banner
     zIndex: z,
     fit: 'contain',
   });

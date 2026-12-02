@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, createContext, useContext, useState } from 'react';
 import { getComponent } from '@/components/registry';
 import { defaultItem, missingSlots, resolveProps } from '@/components/settings';
 import type { PropValue, ResolvedItem, SettingField, SlotDefinition } from '@/components/types';
@@ -9,11 +9,16 @@ import { ColorField, FileButton, NumberField, type Opt, Section, SelectField } f
 import { useEditorStore } from '../store/editorStore';
 import { fitToBanner, resetComponentProps, setComponentPreset, setComponentProp, setSlotValues } from './actions';
 import { uploadToSlot } from './slotUpload';
+import { emptyImageFile } from './emptyImage';
 import { componentWeightKB } from './weight';
 import { ComponentFitNotice } from './FitNotice';
 
 type Notice = (m: string | null) => void;
 type GroupField = Extract<SettingField, { type: 'group' }>;
+
+/** The component's size, so "Empty" makes a transparent PNG that fits it. */
+const EmptySize = createContext<{ width: number; height: number }>({ width: 300, height: 250 });
+const errText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 /** Hidden fields and fields whose "when" condition does not match are not shown. */
 export function visibleField(f: SettingField, item: Readonly<Record<string, PropValue>>): boolean {
@@ -23,6 +28,7 @@ export function visibleField(f: SettingField, item: Readonly<Record<string, Prop
 function ImageControl({ label, value, onChange, onNotice }: { label: string; value: string; onChange: (id: string) => void; onNotice: Notice }) {
   const assets = useEditorStore((s) => s.project?.assets);
   const images = Object.values(assets ?? {}).filter((a) => a.kind === 'image');
+  const size = useContext(EmptySize);
   const upload = (files: File[]) => {
     const file = files[0];
     if (!file) return;
@@ -41,6 +47,11 @@ function ImageControl({ label, value, onChange, onNotice }: { label: string; val
       <div className="slot-head"><b>{label}</b><small>{value ? (assets?.[value]?.fileName ?? 'image') : 'none'}</small></div>
       <div className="btn-row">
         <FileButton label="Upload…" onFiles={upload} />
+        <button type="button" className="secondary small-btn" aria-label={`Leave ${label} empty`}
+          title="Use a transparent PNG the size of this component"
+          onClick={() => { emptyImageFile(size.width, size.height).then((f) => upload([f]), (e: unknown) => onNotice(errText(e))); }}>
+          Empty
+        </button>
         {images.length > 0 && (
           <select aria-label={`Pick an image for ${label}`} value="" onChange={(e) => { if (e.target.value) onChange(e.target.value); }}>
             <option value="">Use an uploaded image…</option>
@@ -294,6 +305,18 @@ function SlotEditor({ el, slot, onNotice }: SlotProps) {
           )}
         </div>
       )}
+      {canAdd && slot.kind === 'image' && (
+        <button type="button" className="secondary small-btn" aria-label={`Empty layer for ${slot.label}`}
+          title="Adds a transparent PNG the size of this component, for a layer you want to leave empty"
+          onClick={() => {
+            emptyImageFile(el.width, el.height).then((f) => uploadToSlot(el.id, slot.name, f)).then(
+              (msgs) => onNotice(msgs.length > 0 ? msgs.join(' ') : null),
+              (e: unknown) => onNotice(errText(e)),
+            );
+          }}>
+          Empty layer
+        </button>
+      )}
       {canAdd && slot.kind === 'text' && (
         <button type="button" className="secondary small-btn" onClick={() => set([...values, { kind: 'text', text: '' }])}>Add text</button>
       )}
@@ -313,7 +336,7 @@ export function ComponentSettings({ el }: { el: ComponentElement }) {
   const presets: Opt<string> = [['', 'None'], ...(def.presets ?? []).map((p) => [p.id, p.label] as const)];
 
   return (
-    <>
+    <EmptySize.Provider value={{ width: el.width, height: el.height }}>
       <Section title="Component settings">
         <p className="muted small">
           {def.icon} {def.label} · {componentWeightKB(def)} KB code · min {def.minSize.width}×{def.minSize.height}
@@ -354,6 +377,6 @@ export function ComponentSettings({ el }: { el: ComponentElement }) {
           {notice && <p className="notice">{notice}</p>}
         </Section>
       )}
-    </>
+    </EmptySize.Provider>
   );
 }

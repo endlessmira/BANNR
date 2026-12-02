@@ -39,6 +39,8 @@ Repository: **https://github.com/endlessmira/BANNR** (branch `main`, remote `ori
 | Carousel loop | **On by default** (wrap around) |
 | Components | **Fill the banner** when added (any size); "Fit to banner" button |
 | Components panel | **Three columns** (420 px). Grouped cards: Cube, Flip, Depth Card, Carousel, 50:50, Counter; variants are in the Preset / Style setting. **Cascade removed** |
+| Interaction hint | **Off by default** in every component |
+| New images | **Fit inside the banner** (full-banner box, Fit: contain) |
 | Interact mode | The Preview toggle is named **"Preview / Interact"** |
 
 ## 3. Tech stack
@@ -115,7 +117,8 @@ Shared runtime (`bannr.*`): `gesture` (tap = under 10 px and 300 ms; a drag neve
 | Widgets | **Counter** (presets Discount, Sold counter), Countdown (explicit time zone, default Prague), Clock, Lead Form (HTTPS endpoint + privacy link required, consent can't be removed, warning on every platform; preview simulates sending) |
 | Games | Memory, Catch Falling Objects, Slice, Drag and Drop. Shared engine: start/win/lose screens, HUD, always-visible **Skip · Shop now**, Play again |
 
-- **Shared arrows and dots** (nav.ts) for Carousel, Carousel Set and Panorama (arrows only): icon, style, size, position, distance, colours, hover-only; dot style, size, position, colours.
+- **Empty layers:** image slots have an **Empty layer** button and image settings an **Empty** button. They add a transparent PNG the size of the component (`empty-WxH.png`, generated with a canvas in `componentPanel/emptyImage.ts`), which counts as a filled slot.
+- **Shared arrows and dots** (nav.ts) for Carousel, Carousel Set and Panorama (arrows only): icon, style, size, **vertical and horizontal position**, **arrow distance** (px between the two arrows; "Left and right edges" sits flush at 0), colours, hover-only; dot style, size, position, colours.
 - **Gesture:** cursor (hand, mouse pointer, finger dot, touch ring) with fill and **outside** stroke (paint-order), size, shadow. Gestures: tap, double tap, swipe left/right (starts on the right), swipe up/down, one-way swipes, drag A to B, scratch, circle, **hover** (left and right, no press). Repeats, then a Pause during which it **fades out (0.25 s) and reappears at the start position** (no fade if Pause is 0); easing; appear after; stop after (max 30 s). Movement size = % of the banner's shorter side. Hide when: hover or touch (default), touch or click, never. Ripple (off by default), label, optional in backup. Presets: Tap, Swipe, Swipe up and down, Scratch, Drag, Peel, Rotate, Hover; the Components panel shows **one "Gesture" card** (presets in the settings dropdown). Never captures the pointer.
 
 ## 8. Delivery workflow and pitfalls

@@ -24,11 +24,18 @@ export const NAV_FIELDS: SettingsSchema = {
     options: [['circle', 'Circle'], ['square', 'Rounded square'], ['outline', 'Outline circle'], ['plain', 'Icon only']],
   },
   arrowSize: { type: 'number', label: 'Arrow size', default: 28, min: 16, max: 72, suffix: 'px', when: ARROWS },
-  arrowPosition: {
-    type: 'select', label: 'Arrow position', default: 'middle', when: ARROWS,
-    options: [['middle', 'Left and right, middle'], ['bottom', 'Bottom corners'], ['bottom-center', 'Bottom, centred pair'], ['top-right', 'Top right pair']],
+  arrowV: {
+    type: 'select', label: 'Arrow vertical position', default: 'middle', when: ARROWS,
+    options: [['top', 'Top'], ['middle', 'Middle'], ['bottom', 'Bottom']],
   },
-  arrowInset: { type: 'number', label: 'Distance from edge', default: 6, min: 0, max: 60, suffix: 'px', when: ARROWS },
+  arrowH: {
+    type: 'select', label: 'Arrow horizontal position', default: 'edges', when: ARROWS,
+    options: [['edges', 'Left and right edges'], ['left', 'Left'], ['center', 'Centre'], ['right', 'Right']],
+  },
+  arrowGap: {
+    type: 'number', label: 'Arrow distance', default: 8, min: 0, max: 400, suffix: 'px', when: ARROWS,
+    help: 'Pixels between the two arrows. Not used for "Left and right edges".',
+  },
   navColor: { type: 'color', label: 'Arrow colour', default: '#111111', when: ARROWS },
   arrowBg: { type: 'color', label: 'Arrow background', default: 'rgba(255,255,255,0.8)', when: ARROWS },
   arrowsOnHover: {
@@ -51,23 +58,21 @@ export const NAV_FIELDS: SettingsSchema = {
 
 const A = 'auto';
 
-function arrowPos(pos: string, s: number, i: number): [Decls, Decls] {
-  switch (pos) {
-    case 'bottom':
-      return [{ left: px(i), right: A, top: A, bottom: px(i) }, { left: A, right: px(i), top: A, bottom: px(i) }];
-    case 'bottom-center':
-      return [
-        { left: '50%', right: A, top: A, bottom: px(i), 'margin-left': px(-s - 4) },
-        { left: '50%', right: A, top: A, bottom: px(i), 'margin-left': '4px' },
-      ];
-    case 'top-right':
-      return [{ left: A, right: px(i + s + 8), top: px(i), bottom: A }, { left: A, right: px(i), top: px(i), bottom: A }];
-    default:
-      return [
-        { left: px(i), right: A, top: '50%', bottom: A, 'margin-top': px(-s / 2) },
-        { left: A, right: px(i), top: '50%', bottom: A, 'margin-top': px(-s / 2) },
-      ];
+/** Arrow pair placement: v = top / middle / bottom, h = edges / left / center / right, g = px between the arrows. */
+function arrowPos(v: string, h: string, s: number, g: number, plain: boolean): [Decls, Decls] {
+  const top = v === 'top' ? '0' : v === 'bottom' ? A : '50%';
+  const bottom = v === 'bottom' ? '0' : A;
+  const mt = v === 'middle' ? px(-s / 2) : '0';
+  const at = (left: string, right: string, ml: string): Decls => ({ left, right, top, bottom, 'margin-top': mt, 'margin-left': ml });
+  let pair: [Decls, Decls];
+  switch (h) {
+    case 'left': pair = [at('0', A, '0'), at(px(s + g), A, '0')]; break;
+    case 'right': pair = [at(A, px(s + g), '0'), at(A, '0', '0')]; break;
+    case 'center': pair = [at('50%', A, px(-(s + g / 2))), at('50%', A, px(g / 2))]; break;
+    default: pair = [at('0', A, '0'), at(A, '0', '0')];
   }
+  // Icon-only arrows: the icon sits on the outer side of its box, so 0 really means at the edge.
+  return plain ? [{ ...pair[0], 'justify-items': 'start' }, { ...pair[1], 'justify-items': 'end' }] : pair;
 }
 
 function iconRules(icon: string, b: string, s: number): string[] {
@@ -105,7 +110,7 @@ export function navCss(p: ResolvedProps, sel: string, n: NavNames): string {
 
   if (arrowsOn) {
     const s = Number(p.arrowSize);
-    const i = Number(p.arrowInset);
+    const g = Number(p.arrowGap);
     const c = safeColor(String(p.navColor), '#111');
     const st = String(p.arrowStyle);
     out.push(rule(`${b}-nav`, {
@@ -115,7 +120,7 @@ export function navCss(p: ResolvedProps, sel: string, n: NavNames): string {
       border: st === 'outline' ? `${px(Math.max(1.5, round(s / 16, 1)))} solid ${c}` : '0',
       'border-radius': st === 'square' ? px(round(s * 0.22, 1)) : st === 'plain' ? '0' : '50%',
     }));
-    const [prev, next] = arrowPos(String(p.arrowPosition), s, i);
+    const [prev, next] = arrowPos(String(p.arrowV), String(p.arrowH), s, g, st === 'plain');
     out.push(rule(`${b}-prev`, prev), rule(`${b}-next`, next), ...iconRules(String(p.arrowIcon), b, s));
     if (p.arrowsOnHover === true) {
       out.push(`@media (hover:hover){${b}-nav{opacity:0;transition:opacity .2s}${sel}:hover .${n.pre}-nav{opacity:1}}`);
@@ -129,9 +134,9 @@ export function navCss(p: ResolvedProps, sel: string, n: NavNames): string {
     const ds = String(p.dotStyle);
     const pos = String(p.dotPosition);
     // Bottom centred arrows: the dots move up above them.
-    const raise = arrowsOn && String(p.arrowPosition) === 'bottom-center' && pos === 'bottom';
-    const off = px(raise ? Number(p.arrowInset) + Number(p.arrowSize) + 6 : 6);
-    const side = px(Math.max(6, Number(p.arrowInset)));
+    const raise = arrowsOn && String(p.arrowV) === 'bottom' && String(p.arrowH) === 'center' && pos === 'bottom';
+    const off = px(raise ? Number(p.arrowSize) + 6 : 6);
+    const side = px(6);
     out.push(rule(`${b}-dots`, {
       left: pos === 'bottom-right' ? A : pos === 'bottom-left' ? side : '0',
       right: pos === 'bottom-left' ? A : pos === 'bottom-right' ? side : '0',

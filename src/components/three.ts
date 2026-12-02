@@ -14,7 +14,7 @@ export function faceContent(s: ResolvedSlot | undefined, fit: string, i: number,
 
 export const HINT_FIELD: SettingsSchema = {
   hint: {
-    type: 'toggle', label: 'Interaction hint', default: true,
+    type: 'toggle', label: 'Interaction hint', default: false,
     help: 'A short wiggle after 1.5 s shows that it can be swiped. Stops at the first touch.',
   },
 };
