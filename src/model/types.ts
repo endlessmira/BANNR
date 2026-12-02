@@ -206,6 +206,8 @@ export type ComponentPropValue = string | number | boolean | null | string[] | n
  * component registry; the document only stores which component it is and its settings.
  */
 export interface ComponentElement extends ElementBase {
+  /** Rounded corners in px: the whole layer, and every image inside it. */
+  corners?: { radius?: number; images?: number };
   type: 'component';
   componentType: string;
   componentVersion: number;

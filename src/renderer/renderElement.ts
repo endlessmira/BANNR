@@ -94,8 +94,15 @@ function renderComponent(el: ComponentElement, ctx: RenderContext, id: string, f
   const slots = resolveSlots(def, el.slots, ctx.resolveAsset);
   const rctx = { id, sel: `#${id}`, width: el.width, height: el.height, asset: ctx.resolveAsset };
   const out = ctx.componentMode === 'backup' ? def.backupState(props, slots, rctx) : def.render(props, slots, rctx);
-  ctx.css.push(rule(`#${id}`, { ...frame, ...(def.category === '3d' ? { rotate: undefined } : {}), overflow: 'hidden' }));
+  const cr = Math.min(2000, Math.max(0, Number(el.corners?.radius) || 0));
+  const ci = Math.min(2000, Math.max(0, Number(el.corners?.images) || 0));
+  ctx.css.push(rule(`#${id}`, {
+    ...frame, ...(def.category === '3d' ? { rotate: undefined } : {}), overflow: 'hidden',
+    'border-radius': cr > 0 ? px(cr) : undefined,
+  }));
   if (out.css) ctx.css.push(out.css);
+  // Image corners: every image inside the component (products, faces, layers, slides).
+  if (ci > 0) ctx.css.push(rule(`#${id} img`, { 'border-radius': `${px(ci)}!important` }));
   // Pointer-capturing components sit above the click layer and catch swipes/drags themselves.
   const interactive = def.capturesPointer && ctx.componentMode === 'live' ? ` ${INTERACTIVE_CLASS}` : '';
   return `<div id="${id}" class="${cls}${interactive}" data-component="${escapeHtml(def.type)}" ` +

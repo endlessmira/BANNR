@@ -62,3 +62,9 @@
 /* Upload warnings */
 .toast-warn { display: flex; align-items: flex-start; gap: 8px; max-width: 70%; line-height: 1.4; border-color: #e5a50a; }
 .toast-x { border: 0; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; }
+
+/* BANNR: fields never get too narrow. Long labels wrap; the box keeps room for its value and the arrows. */
+label.nf > span, label.sf > span { flex: 0 1 auto; min-width: 34px; overflow-wrap: anywhere; line-height: 1.25; }
+label.nf > input { flex: 1 1 64px; min-width: 64px; }
+label.sf > select { flex: 1 1 80px; min-width: 80px; }
+label.nf > em { flex: none; }

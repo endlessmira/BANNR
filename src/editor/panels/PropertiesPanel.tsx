@@ -146,6 +146,7 @@ function ElementProperties({ el, onUpload }: { el: BannerElement; onUpload: OnUp
           <ComponentSettings el={el} />
         )}
         {el.type === 'component' && <AnimationSection el={el} />}
+        {el.type === 'component' && <ComponentCorners el={el} />}
         {el.type === 'group' && (
           <p className="muted small">Resizing a group scales its layers (not font sizes). Ungroup to edit layers individually.</p>
         )}
@@ -261,6 +262,28 @@ function ImageSection({ el, onUpload }: { el: ImageElement; onUpload: OnUpload }
   );
 }
 
+/** Rounded corners for a component: the whole layer, and every image inside it. */
+function ComponentCorners({ el }: { el: ComponentElement }) {
+  const id = el.id;
+  const set = (key: 'radius' | 'images', v: number) => editEl(id, `corners-${key}`, (e) => {
+    if (e.type !== 'component') return;
+    const c = { ...(e.corners ?? {}) };
+    c[key] = Math.max(0, v);
+    e.corners = c;
+  });
+  return (
+    <Section title="Corners">
+      <div className="grid2">
+        <NumberField label="Corner radius" ariaLabel="Component corner radius" min={0} suffix="px"
+          value={el.corners?.radius ?? 0} onChange={(v) => set('radius', v)} />
+        <NumberField label="Image corners" ariaLabel="Image corner radius" min={0} suffix="px"
+          value={el.corners?.images ?? 0} onChange={(v) => set('images', v)} />
+      </div>
+      <p className="muted small">Corner radius rounds the whole component. Image corners rounds every image inside it (products, faces, layers, slides).</p>
+    </Section>
+  );
+}
+
 function BoxSections({ el }: { el: Exclude<BannerElement, GroupElement | ComponentElement> }) {
   const id = el.id;
   const box = el.box;
@@ -274,6 +297,16 @@ function BoxSections({ el }: { el: Exclude<BannerElement, GroupElement | Compone
       <Section title="Fill">
         <PaintField label="Fill" value={box?.fill} onChange={(p) => editBox(id, 'fill', (b) => { if (p) b.fill = p; else delete b.fill; })} />
       </Section>
+
+      {canRound && (
+        <Section title="Corners">
+          <NumberField label="Corner radius" ariaLabel="Corner radius" min={0} suffix="px" value={radius}
+            onChange={(v) => editBox(id, 'rad', (b) => { b.radius = v; })} />
+          {el.type === 'image' ? (
+            <p className="muted small">Rounds the image box. With Fit: Contain, the image only gets round corners where it touches the box.</p>
+          ) : null}
+        </Section>
+      )}
 
       <Section title="Stroke">
         <label className="check">
@@ -301,10 +334,7 @@ function BoxSections({ el }: { el: Exclude<BannerElement, GroupElement | Compone
             <ColorField label="Stroke color" value={stroke.color} onChange={(c) => editBox(id, 'stc', (b) => { if (b.stroke) b.stroke.color = c; })} />
           </>
         )}
-        {canRound && (
-          <NumberField label="Radius" ariaLabel="Corner radius" min={0} value={radius}
-            onChange={(v) => editBox(id, 'rad', (b) => { b.radius = v; })} />
-        )}
+        {/* The corner radius is in the Corners section. */}
       </Section>
 
       <Section title="Shadow">
