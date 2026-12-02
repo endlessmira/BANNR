@@ -37,29 +37,27 @@ const LAYER: SettingsSchema = {
   },
   x: { type: 'number', label: 'X', default: 10, min: -50, max: 150, suffix: '%', when: CUSTOM },
   y: { type: 'number', label: 'Y', default: 10, min: -50, max: 150, suffix: '%', when: CUSTOM },
-  w: { type: 'number', label: 'Width', default: 60, min: 1, max: 100, suffix: '%', when: SIZED },
-  h: { type: 'number', label: 'Height', default: 40, min: 1, max: 100, suffix: '%', when: SIZED },
+  w: { type: 'number', label: 'Width', default: 100, min: 1, max: 100, suffix: '%', when: SIZED },
+  h: { type: 'number', label: 'Height', default: 100, min: 1, max: 100, suffix: '%', when: SIZED },
   effect: { type: 'select', label: 'Transition', default: 'fade', options: FX, help: 'Plays when the slide appears.' },
   delay: { type: 'number', label: 'Delay', default: 0, min: 0, max: 10, step: 0.1, suffix: 's' },
   duration: { type: 'number', label: 'Length', default: 0.5, min: 0.1, max: 5, step: 0.1, suffix: 's' },
 };
 
-const sample = (bg: string): ResolvedItem => ({ bgColor: bg, layers: [{ ...FIRST_LAYER }] });
+const sample = (): ResolvedItem => ({ layers: [{ ...FIRST_LAYER }] }); // slides are transparent
 
 /** Every slide starts with one image layer; more layers are added with "+ Add layer". */
-const FIRST_LAYER: ResolvedItem = { kind: 'image', place: 'center', w: 55, h: 55, effect: 'zoom', delay: 0, duration: 0.5 };
+const FIRST_LAYER: ResolvedItem = { kind: 'image', place: 'center', w: 100, h: 100, effect: 'zoom', delay: 0, duration: 0.5 };
 
 const SLIDE: SettingsSchema = {
-  bgColor: { type: 'color', label: 'Background colour', default: '#ffffff' },
-  bgImage: { type: 'image', label: 'Background image', default: '' },
-  bgFit: { type: 'select', label: 'Background fit', default: 'cover', options: [['cover', 'Cover'], ['contain', 'Contain']] },
+  // No slide backgrounds: slides are transparent, so the layers under the component show through.
   layers: { type: 'group', label: 'Layers', itemLabel: 'Layer', min: 0, max: 4, layout: 'list', fields: LAYER, default: [FIRST_LAYER] },
 };
 
 const SCHEMA: SettingsSchema = {
   slides: {
     type: 'group', label: 'Slides', itemLabel: 'Slide', min: 2, max: 6, layout: 'tabs', fields: SLIDE,
-    default: [sample('#f2a902'), sample('#22d3ee'), sample('#ff3ea5')], selectProp: 'editSlide',
+    default: [sample(), sample(), sample()], selectProp: 'editSlide',
   },
   editSlide: { type: 'number', label: 'Slide shown in the editor', default: 1, min: 1, max: 6, step: 1, hidden: true },
   transition: {
@@ -85,8 +83,8 @@ const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.m
 export function layerBox(l: ResolvedItem): [number, number, number, number] {
   const place = String(l.place);
   if (place === 'fill') return [0, 0, 100, 100];
-  const w = clamp(Number(l.w) || 60, 1, 100);
-  const h = clamp(Number(l.h) || 40, 1, 100);
+  const w = clamp(Number(l.w) || 100, 1, 100);
+  const h = clamp(Number(l.h) || 100, 1, 100);
   const cx = (100 - w) / 2;
   const cy = (100 - h) / 2;
   switch (place) {
@@ -139,13 +137,9 @@ function output(p: ResolvedProps, ctx: ComponentRenderCtx, backup: boolean) {
   const html = slides.map((s, i) => {
     const q = placeSlide(tr, offsetOf(i, show, n, loopOn, 0), d);
     const t = backup && tr === 'cube' && q.op > 0 ? 'none' : q.t;
-    const bgId = String(s.bgImage ?? '');
-    const bg = bgId
-      ? `<img class="bcs-bg" src="${escapeHtml(asset(bgId))}" alt="" draggable="false" style="object-fit:${s.bgFit === 'contain' ? 'contain' : 'cover'}">`
-      : '';
     const layers = itemsOf(s.layers).map((l, j) => renderLayer(l, ctx, asset, i * 4 + j)).join('');
-    const st = `transform:${t};opacity:${q.op};z-index:${q.z};background:${safeColor(String(s.bgColor), '#fff')}`;
-    return `<div class="bcs-s${i === show ? ' bcs-on' : ''}" data-s="${i}" style="${escapeHtml(st)}">${bg}${layers}</div>`;
+    const st = `transform:${t};opacity:${q.op};z-index:${q.z}`;
+    return `<div class="bcs-s${i === show ? ' bcs-on' : ''}" data-s="${i}" style="${escapeHtml(st)}">${layers}</div>`;
   }).join('');
 
   const nav = p.arrows === true && n > 1
