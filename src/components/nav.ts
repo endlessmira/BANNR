@@ -11,7 +11,9 @@ export const NAV_BCC: NavNames = { pre: 'bcc', on: 'bcc-on' };
 export const NAV_BCS: NavNames = { pre: 'bcs', on: 'bcs-cur' };
 
 const ARROWS = { key: 'arrows', is: ['true'] } as const;
+const ARROW_XY = { key: 'arrowPlacement', is: ['xy'] } as const;
 const DOTS = { key: 'dots', is: ['true'] } as const;
+const DOT_XY = { key: 'dotPosition', is: ['xy'] } as const;
 
 export const NAV_FIELDS: SettingsSchema = {
   arrows: { type: 'toggle', label: 'Arrows', default: true },
@@ -24,18 +26,16 @@ export const NAV_FIELDS: SettingsSchema = {
     options: [['circle', 'Circle'], ['square', 'Rounded square'], ['outline', 'Outline circle'], ['plain', 'Icon only']],
   },
   arrowSize: { type: 'number', label: 'Arrow size', default: 28, min: 16, max: 72, suffix: 'px', when: ARROWS },
-  arrowV: {
-    type: 'select', label: 'Arrow vertical position', default: 'middle', when: ARROWS,
-    options: [['top', 'Top'], ['middle', 'Middle'], ['bottom', 'Bottom']],
+  arrowPlacement: {
+    type: 'select', label: 'Arrow placement', default: 'edges', when: ARROWS,
+    options: [['edges', 'Left and right edges, middle'], ['xy', 'Custom X / Y']],
   },
-  arrowH: {
-    type: 'select', label: 'Arrow horizontal position', default: 'edges', when: ARROWS,
-    options: [['edges', 'Left and right edges'], ['left', 'Left'], ['center', 'Centre'], ['right', 'Right']],
+  arrowX: {
+    type: 'number', label: 'Arrow X', default: 20, min: 0, max: 2000, suffix: 'px', when: ARROW_XY,
+    help: 'X and Y are measured from the top-left corner of the component to the left arrow. Arrows never go outside the component.',
   },
-  arrowGap: {
-    type: 'number', label: 'Arrow distance', default: 8, min: 0, max: 400, suffix: 'px', when: ARROWS,
-    help: 'Pixels between the two arrows. Not used for "Left and right edges".',
-  },
+  arrowY: { type: 'number', label: 'Arrow Y', default: 20, min: 0, max: 2000, suffix: 'px', when: ARROW_XY },
+  arrowGap: { type: 'number', label: 'Arrow distance', default: 8, min: 0, max: 2000, suffix: 'px', when: ARROW_XY, help: 'Pixels between the two arrows.' },
   navColor: { type: 'color', label: 'Arrow colour', default: '#111111', when: ARROWS },
   arrowBg: { type: 'color', label: 'Arrow background', default: 'rgba(255,255,255,0.8)', when: ARROWS },
   arrowsOnHover: {
@@ -50,29 +50,38 @@ export const NAV_FIELDS: SettingsSchema = {
   dotSize: { type: 'number', label: 'Dot size', default: 7, min: 3, max: 24, suffix: 'px', when: DOTS },
   dotPosition: {
     type: 'select', label: 'Dot position', default: 'bottom', when: DOTS,
-    options: [['bottom', 'Bottom centre'], ['bottom-left', 'Bottom left'], ['bottom-right', 'Bottom right'], ['top', 'Top centre']],
+    options: [['bottom', 'Bottom centre'], ['bottom-left', 'Bottom left'], ['bottom-right', 'Bottom right'], ['top', 'Top centre'], ['xy', 'Custom X / Y']],
   },
+  dotX: {
+    type: 'number', label: 'Dot X', default: 20, min: 0, max: 2000, suffix: 'px', when: DOT_XY,
+    help: 'From the top-left corner of the component to the first dot.',
+  },
+  dotY: { type: 'number', label: 'Dot Y', default: 20, min: 0, max: 2000, suffix: 'px', when: DOT_XY },
   dotColor: { type: 'color', label: 'Dot colour', default: 'rgba(17,17,17,0.35)', when: DOTS },
   dotActiveColor: { type: 'color', label: 'Active dot colour', default: '#111111', when: DOTS },
 };
 
 const A = 'auto';
 
-/** Arrow pair placement: v = top / middle / bottom, h = edges / left / center / right, g = px between the arrows. */
-function arrowPos(v: string, h: string, s: number, g: number, plain: boolean): [Decls, Decls] {
-  const top = v === 'top' ? '0' : v === 'bottom' ? A : '50%';
-  const bottom = v === 'bottom' ? '0' : A;
-  const mt = v === 'middle' ? px(-s / 2) : '0';
-  const at = (left: string, right: string, ml: string): Decls => ({ left, right, top, bottom, 'margin-top': mt, 'margin-left': ml });
-  let pair: [Decls, Decls];
-  switch (h) {
-    case 'left': pair = [at('0', A, '0'), at(px(s + g), A, '0')]; break;
-    case 'right': pair = [at(A, px(s + g), '0'), at(A, '0', '0')]; break;
-    case 'center': pair = [at('50%', A, px(-(s + g / 2))), at('50%', A, px(g / 2))]; break;
-    default: pair = [at('0', A, '0'), at(A, '0', '0')];
+/** A px value that stays inside the component: min(v, 100% - size). */
+const inside = (v: number, size: number): string => `min(${px(v)}, calc(100% - ${px(size)}))`;
+
+/** Arrow pair placement: flush at the left and right edges (default), or at X / Y with a gap between the arrows. */
+function arrowPos(p: ResolvedProps, s: number, plain: boolean): [Decls, Decls] {
+  if (String(p.arrowPlacement) === 'xy') {
+    const x = Number(p.arrowX);
+    const y = Number(p.arrowY);
+    const g = Number(p.arrowGap);
+    const at = (left: number): Decls => ({
+      left: inside(left, s), right: A, top: inside(y, s), bottom: A, 'margin-top': '0', 'margin-left': '0',
+    });
+    return [at(x), at(x + s + g)];
   }
-  // Icon-only arrows: the icon sits on the outer side of its box, so 0 really means at the edge.
-  return plain ? [{ ...pair[0], 'justify-items': 'start' }, { ...pair[1], 'justify-items': 'end' }] : pair;
+  const mt = px(-s / 2);
+  const prev: Decls = { left: '0', right: A, top: '50%', bottom: A, 'margin-top': mt, 'margin-left': '0' };
+  const next: Decls = { left: A, right: '0', top: '50%', bottom: A, 'margin-top': mt, 'margin-left': '0' };
+  // Icon-only arrows: the icon sits on the outer side of its box, so the edge really means the edge.
+  return plain ? [{ ...prev, 'justify-items': 'start' }, { ...next, 'justify-items': 'end' }] : [prev, next];
 }
 
 function iconRules(icon: string, b: string, s: number): string[] {
@@ -106,11 +115,9 @@ function iconRules(icon: string, b: string, s: number): string[] {
 export function navCss(p: ResolvedProps, sel: string, n: NavNames): string {
   const out: string[] = [];
   const b = `${sel} .${n.pre}`;
-  const arrowsOn = p.arrows === true;
 
-  if (arrowsOn) {
+  if (p.arrows === true) {
     const s = Number(p.arrowSize);
-    const g = Number(p.arrowGap);
     const c = safeColor(String(p.navColor), '#111');
     const st = String(p.arrowStyle);
     out.push(rule(`${b}-nav`, {
@@ -120,7 +127,7 @@ export function navCss(p: ResolvedProps, sel: string, n: NavNames): string {
       border: st === 'outline' ? `${px(Math.max(1.5, round(s / 16, 1)))} solid ${c}` : '0',
       'border-radius': st === 'square' ? px(round(s * 0.22, 1)) : st === 'plain' ? '0' : '50%',
     }));
-    const [prev, next] = arrowPos(String(p.arrowV), String(p.arrowH), s, g, st === 'plain');
+    const [prev, next] = arrowPos(p, s, st === 'plain');
     out.push(rule(`${b}-prev`, prev), rule(`${b}-next`, next), ...iconRules(String(p.arrowIcon), b, s));
     if (p.arrowsOnHover === true) {
       out.push(`@media (hover:hover){${b}-nav{opacity:0;transition:opacity .2s}${sel}:hover .${n.pre}-nav{opacity:1}}`);
@@ -133,19 +140,17 @@ export function navCss(p: ResolvedProps, sel: string, n: NavNames): string {
     const act = safeColor(String(p.dotActiveColor), '#111');
     const ds = String(p.dotStyle);
     const pos = String(p.dotPosition);
-    // Bottom centred arrows: the dots move up above them.
-    const raise = arrowsOn && String(p.arrowV) === 'bottom' && String(p.arrowH) === 'center' && pos === 'bottom';
-    const off = px(raise ? Number(p.arrowSize) + 6 : 6);
-    const side = px(6);
-    out.push(rule(`${b}-dots`, {
-      left: pos === 'bottom-right' ? A : pos === 'bottom-left' ? side : '0',
-      right: pos === 'bottom-left' ? A : pos === 'bottom-right' ? side : '0',
-      top: pos === 'top' ? off : A,
-      bottom: pos === 'top' ? A : off,
-      'justify-content': pos === 'bottom-left' ? 'flex-start' : pos === 'bottom-right' ? 'flex-end' : 'center',
-      'align-items': 'center',
-      gap: px(Math.max(4, round(d * 0.8, 1))),
-    }));
+    const six = px(6);
+    const place: Decls = pos === 'xy'
+      ? { left: inside(Number(p.dotX), d), right: A, top: inside(Number(p.dotY), d), bottom: A, 'justify-content': 'flex-start' }
+      : {
+        left: pos === 'bottom-right' ? A : pos === 'bottom-left' ? six : '0',
+        right: pos === 'bottom-left' ? A : pos === 'bottom-right' ? six : '0',
+        top: pos === 'top' ? six : A,
+        bottom: pos === 'top' ? A : six,
+        'justify-content': pos === 'bottom-left' ? 'flex-start' : pos === 'bottom-right' ? 'flex-end' : 'center',
+      };
+    out.push(rule(`${b}-dots`, { ...place, 'align-items': 'center', gap: px(Math.max(4, round(d * 0.8, 1))) }));
     const ring = px(Math.max(1.5, round(d / 5, 1)));
     out.push(rule(`${b}-dot`, {
       width: ds === 'bar' ? px(round(d * 2.5, 1)) : px(d),

@@ -12,8 +12,8 @@ describe('carousel arrows and dots', () => {
     for (const d of [carousel, carouselset]) {
       expect(schemaIssues(d)).toEqual([]);
       expect(Object.keys(d.settingsSchema)).toEqual(expect.arrayContaining([
-        'arrows', 'arrowIcon', 'arrowStyle', 'arrowSize', 'arrowV', 'arrowH', 'arrowGap', 'arrowBg', 'navColor',
-        'dots', 'dotStyle', 'dotSize', 'dotPosition', 'dotColor', 'dotActiveColor',
+        'arrows', 'arrowIcon', 'arrowStyle', 'arrowSize', 'arrowPlacement', 'arrowX', 'arrowY', 'arrowGap', 'arrowBg', 'navColor',
+        'dots', 'dotStyle', 'dotSize', 'dotPosition', 'dotX', 'dotY', 'dotColor', 'dotActiveColor',
       ]));
     }
   });
@@ -30,11 +30,11 @@ describe('carousel arrows and dots', () => {
 
   it('other positions, styles and icons; dots move above bottom centred arrows', () => {
     const css = navCss(resolveProps(carousel, {
-      arrowV: 'bottom', arrowH: 'center', arrowStyle: 'plain', arrowIcon: 'triangle', dotStyle: 'bar',
+      arrowPlacement: 'xy', arrowStyle: 'plain', arrowIcon: 'triangle', dotStyle: 'bar',
     }), '#x', NAV_BCC);
     expect(css).toMatch(/#x \.bcc-nav\{[^}]*background:transparent/);
     expect(css).toContain('border-left:0');
-    expect(css).toMatch(/#x \.bcc-dots\{[^}]*bottom:34px/);
+    expect(css).toMatch(/#x \.bcc-dots\{[^}]*bottom:6px/);
     expect(css).toContain('#x .bcc-dot{width:17.5px');
     expect(navCss(resolveProps(carouselset, { arrowsOnHover: true }), '#y', NAV_BCS)).toContain('@media (hover:hover){#y .bcs-nav{opacity:0');
     expect(navCss(resolveProps(carouselset, { dotStyle: 'ring' }), '#y', NAV_BCS)).toContain('#y .bcs-dot.bcs-cur{');
@@ -49,10 +49,11 @@ describe('carousel arrows and dots', () => {
 });
 
 describe('arrow placement and hint default', () => {
-  it('vertical / horizontal position and the distance between the arrows', () => {
-    const css = navCss(resolveProps(carousel, { arrowV: 'bottom', arrowH: 'center', arrowGap: 20, arrowSize: 40 }), '#x', NAV_BCC);
-    expect(css).toContain('#x .bcc-prev{left:50%;right:auto;top:auto;bottom:0;margin-top:0;margin-left:-50px}');
-    expect(css).toContain('#x .bcc-next{left:50%;right:auto;top:auto;bottom:0;margin-top:0;margin-left:10px}');
+  it('arrows and dots at custom X / Y, kept inside the component; the distance between the arrows', () => {
+    const css = navCss(resolveProps(carousel, { arrowPlacement: 'xy', arrowX: 30, arrowY: 40, arrowGap: 10, dotPosition: 'xy', dotX: 50, dotY: 60 }), '#x', NAV_BCC);
+    expect(css).toContain('#x .bcc-prev{left:min(30px, calc(100% - 28px));right:auto;top:min(40px, calc(100% - 28px));bottom:auto;margin-top:0;margin-left:0}');
+    expect(css).toContain('#x .bcc-next{left:min(68px, calc(100% - 28px));right:auto;top:min(40px, calc(100% - 28px));bottom:auto;margin-top:0;margin-left:0}');
+    expect(css).toContain('#x .bcc-dots{left:min(50px, calc(100% - 7px));right:auto;top:min(60px, calc(100% - 7px));bottom:auto;justify-content:flex-start;');
     const plain = navCss(resolveProps(carousel, { arrowStyle: 'plain' }), '#x', NAV_BCC);
     expect(plain).toMatch(/#x \.bcc-prev\{[^}]*justify-items:start/);
     expect(plain).toMatch(/#x \.bcc-next\{[^}]*justify-items:end/);

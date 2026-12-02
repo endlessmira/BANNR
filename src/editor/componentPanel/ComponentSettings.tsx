@@ -21,8 +21,13 @@ const EmptySize = createContext<{ width: number; height: number }>({ width: 300,
 const errText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 /** Hidden fields and fields whose "when" condition does not match are not shown. */
-export function visibleField(f: SettingField, item: Readonly<Record<string, PropValue>>): boolean {
-  return !f.hidden && (!f.when || f.when.is.includes(String(item[f.when.key])));
+export function visibleField(
+  f: SettingField, item: Readonly<Record<string, PropValue>>, schema?: Readonly<Record<string, SettingField>>, depth = 0,
+): boolean {
+  if (f.hidden || (f.when && !f.when.is.includes(String(item[f.when.key])))) return false;
+  // Chained conditions: a field also hides when the field it depends on is hidden.
+  const parent = f.when && schema ? schema[f.when.key] : undefined;
+  return !parent || depth > 8 || visibleField(parent, item, schema, depth + 1);
 }
 
 function ImageControl({ label, value, onChange, onNotice }: { label: string; value: string; onChange: (id: string) => void; onNotice: Notice }) {
@@ -189,7 +194,7 @@ function GroupEditor({ field, items, onChange, prefix, onNotice, onSelect, initi
   };
   const edit = (i: number, key: string, v: PropValue) => onChange(items.map((it, j) => (j === i ? { ...it, [key]: v } : it)));
   const body = (it: ResolvedItem, i: number) =>
-    Object.entries(field.fields).filter(([, f]) => visibleField(f, it)).map(([k, f]) => (
+    Object.entries(field.fields).filter(([, f]) => visibleField(f, it, field.fields)).map(([k, f]) => (
       <FieldControl key={k} field={f} value={it[k] ?? false} aria={`${name(i)} · ${f.label}`} prefix={name(i)}
         onNotice={onNotice} onChange={(v) => edit(i, k, v)} />
     ));
@@ -348,7 +353,7 @@ export function ComponentSettings({ el }: { el: ComponentElement }) {
         {def.presets && def.presets.length > 0 ? (
           <SelectField label="Preset" value={el.preset ?? ''} options={presets} onChange={(v) => setComponentPreset(el.id, v || null)} />
         ) : null}
-        {Object.entries(def.settingsSchema).filter(([, f]) => visibleField(f, props)).map(([k, f]) => {
+        {Object.entries(def.settingsSchema).filter(([, f]) => visibleField(f, props, def.settingsSchema)).map(([k, f]) => {
           const sp = f.type === 'group' ? f.selectProp : undefined;
           return (
             <FieldControl

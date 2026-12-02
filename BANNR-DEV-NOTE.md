@@ -104,7 +104,7 @@ Export: one zip per size named `{PROJECT_NAME}_{PLATFORM}_{W}x{H}.zip`, index.ht
 
 ## 7. Components (src/components/, 25 total)
 
-Contract: `ComponentDefinition` in types.ts: settingsSchema (number, slider, color, toggle, select, text, font, date, image, and **group** = repeatable items with sub-settings, tabs or list layout; `when` conditions; hidden fields), slots, presets (+ `hidePresetCards`), capturesPointer, addAsBackground, notice, validate(props, slots), allowedHosts, emits, weightBudgetKB, styles, render, runtime (vanilla JS string registered with `bannr.define`), backupState.
+Contract: `ComponentDefinition` in types.ts: settingsSchema (number, slider, color, toggle, select, text, font, date, image, and **group** = repeatable items with sub-settings, tabs or list layout; `when` conditions (chained: a field also hides when the field it depends on is hidden); hidden fields), slots, presets (+ `hidePresetCards`), capturesPointer, addAsBackground, notice, validate(props, slots), allowedHosts, emits, weightBudgetKB, styles, render, runtime (vanilla JS string registered with `bannr.define`), backupState.
 
 Shared runtime (`bannr.*`): `gesture` (tap = under 10 px and 300 ms; a drag never exits), `loop` (rAF, pauses while hidden), `hint`, `reducedMotion`, `onVisibility`, `define`, `start`, `destroy`. Included **once per banner, only for the component types that size uses**.
 
@@ -118,7 +118,7 @@ Shared runtime (`bannr.*`): `gesture` (tap = under 10 px and 300 ms; a drag neve
 | Games | Memory, Catch Falling Objects, Slice, Drag and Drop. Shared engine: start/win/lose screens, HUD, always-visible **Skip · Shop now**, Play again |
 
 - **Empty layers:** image slots have an **Empty layer** button and image settings an **Empty** button. They add a transparent PNG the size of the component (`empty-WxH.png`, generated with a canvas in `componentPanel/emptyImage.ts`), which counts as a filled slot.
-- **Shared arrows and dots** (nav.ts) for Carousel, Carousel Set and Panorama (arrows only): icon, style, size, **vertical and horizontal position**, **arrow distance** (px between the two arrows; "Left and right edges" sits flush at 0), colours, hover-only; dot style, size, position, colours.
+- **Shared arrows and dots** (nav.ts) for Carousel, Carousel Set and Panorama (arrows only): icon, style, size, **placement** ("Left and right edges, middle", flush at the edges, or **Custom X / Y** in px from the component's top-left plus **arrow distance** between the two arrows), colours, hover-only; dot style, size, position (presets or **Custom X / Y** in px); custom X / Y never leaves the component (CSS min()), colours.
 - **Gesture:** cursor (hand, mouse pointer, finger dot, touch ring) with fill and **outside** stroke (paint-order), size, shadow. Gestures: tap, double tap, swipe left/right (starts on the right), swipe up/down, one-way swipes, drag A to B, scratch, circle, **hover** (left and right, no press). Repeats, then a Pause during which it **fades out (0.25 s) and reappears at the start position** (no fade if Pause is 0); easing; appear after; stop after (max 30 s). Movement size = % of the banner's shorter side. Hide when: hover or touch (default), touch or click, never. Ripple (off by default), label, optional in backup. Presets: Tap, Swipe, Swipe up and down, Scratch, Drag, Peel, Rotate, Hover; the Components panel shows **one "Gesture" card** (presets in the settings dropdown). Never captures the pointer.
 
 ## 8. Delivery workflow and pitfalls
