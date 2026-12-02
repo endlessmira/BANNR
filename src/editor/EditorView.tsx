@@ -24,6 +24,9 @@ import { useEditorStore } from './store/editorStore';
 import { playhead } from './timeline/playhead';
 import { Timeline } from './timeline/Timeline';
 import { Toolbar, type ZoomMode } from './Toolbar';
+import { DropOverlay } from './DropOverlay';
+import { ELEMENT_DRAG_TYPE } from './dropKind';
+import { addElement } from './actions';
 
 const FIT_MARGIN = 40;
 
@@ -128,10 +131,17 @@ export function EditorView({ onExit }: { onExit: () => void }) {
   const onDragOver = (e: DragEvent<HTMLElement>) => {
     if (mode !== 'edit') return;
     const types = e.dataTransfer.types;
-    if (types.includes('Files') || types.includes(COMPONENT_DRAG_TYPE)) e.preventDefault();
+    if (types.includes('Files') || types.includes(COMPONENT_DRAG_TYPE) || types.includes(ELEMENT_DRAG_TYPE)) e.preventDefault();
   };
   const onDrop = (e: DragEvent<HTMLElement>) => {
     if (mode !== 'edit') return;
+    const kind = e.dataTransfer.getData(ELEMENT_DRAG_TYPE);
+    if (kind === 'text' || kind === 'rect' || kind === 'button') {
+      e.preventDefault();
+      const r = document.querySelector('.canvas-overlay')?.getBoundingClientRect();
+      addElement(kind, r ? { x: (e.clientX - r.left) / zoom, y: (e.clientY - r.top) / zoom } : undefined);
+      return;
+    }
     const raw = e.dataTransfer.getData(COMPONENT_DRAG_TYPE);
     if (raw) {
       e.preventDefault();
@@ -178,6 +188,7 @@ export function EditorView({ onExit }: { onExit: () => void }) {
 
         <div className="center-col">
           {mode === 'edit' && componentsOpen && <ComponentsPanel onClose={() => setComponentsOpen(false)} />}
+          <DropOverlay active={mode === 'edit'} />
           <section
             ref={stageRef}
             className="stage"

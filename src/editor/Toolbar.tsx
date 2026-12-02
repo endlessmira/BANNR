@@ -1,9 +1,16 @@
-import { useRef } from 'react';
-import { addElement, align, distribute } from './actions';
+import { type DragEvent, useRef } from 'react';
+import { type NewElementKind, addElement, align, distribute } from './actions';
+import { ELEMENT_DRAG_TYPE } from './dropKind';
 import { ACCEPT_IMAGES } from './assets';
 import type { AlignMode } from './geometry';
 
 export type ZoomMode = 'fit' | number;
+
+/** Toolbar buttons can also be dragged onto the banner; the layer lands where it is dropped. */
+const dragNew = (kind: NewElementKind) => (e: DragEvent<HTMLButtonElement>) => {
+  e.dataTransfer.setData(ELEMENT_DRAG_TYPE, kind);
+  e.dataTransfer.effectAllowed = 'copy';
+};
 
 const ALIGN_BUTTONS: ReadonlyArray<readonly [AlignMode, string, string]> = [
   ['left', '⇤', 'Align left'], ['hcenter', '↔', 'Align centres'], ['right', '⇥', 'Align right'],
@@ -26,9 +33,9 @@ export function Toolbar({ zoomMode, zoom, onZoomChange, selectionCount, onUpload
   return (
     <div className="toolbar">
       <span className="tb-label">Add</span>
-      <button className="tb-btn" title="Add text" onClick={() => addElement('text')}>T</button>
-      <button className="tb-btn" title="Add shape" onClick={() => addElement('rect')}>◆</button>
-      <button className="tb-btn" title="Add CTA button" onClick={() => addElement('button')}>CTA</button>
+      <button className="tb-btn" title="Add text" draggable onDragStart={dragNew('text')} onClick={() => addElement('text')}>T</button>
+      <button className="tb-btn" title="Add shape" draggable onDragStart={dragNew('rect')} onClick={() => addElement('rect')}>◆</button>
+      <button className="tb-btn" title="Add CTA button" draggable onDragStart={dragNew('button')} onClick={() => addElement('button')}>CTA</button>
       <button className="tb-btn" title="Add image (PNG, JPG, GIF, WebP, SVG). You can also drop files on the canvas." onClick={() => fileRef.current?.click()}>
         Img
       </button>

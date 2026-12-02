@@ -10,6 +10,7 @@ import { useEditorStore } from '../store/editorStore';
 import { fitToBanner, resetComponentProps, setComponentPreset, setComponentProp, setSlotValues } from './actions';
 import { uploadToSlot } from './slotUpload';
 import { emptyImageFile } from './emptyImage';
+import { useFileDrop } from '../dropFiles';
 import { componentWeightKB } from './weight';
 import { ComponentFitNotice } from './FitNotice';
 
@@ -47,8 +48,9 @@ function ImageControl({ label, value, onChange, onNotice }: { label: string; val
       (e: unknown) => onNotice(e instanceof Error ? e.message : String(e)),
     );
   };
+  const drop = useFileDrop((f) => upload(f.slice(0, 1)));
   return (
-    <div className="slot">
+    <div className="slot" {...drop}>
       <div className="slot-head"><b>{label}</b><small>{value ? (assets?.[value]?.fileName ?? 'image') : 'none'}</small></div>
       <div className="btn-row">
         <FileButton label="Upload…" onFiles={upload} />
@@ -268,9 +270,17 @@ function SlotEditor({ el, slot, onNotice }: SlotProps) {
   const set = (vs: SlotValue[]) => setSlotValues(el.id, slot.name, vs);
   const images = Object.values(assets ?? {}).filter((a) => a.kind === 'image');
   const canAdd = values.length < max;
+  const drop = useFileDrop((files) => {
+    if (slot.kind !== 'image') return;
+    const room = Math.max(1, max - values.length);
+    files.slice(0, room).reduce<Promise<string[]>>(
+      (p, f) => p.then((acc) => uploadToSlot(el.id, slot.name, f).then((m) => [...acc, ...m])),
+      Promise.resolve([]),
+    ).then((msgs) => onNotice(msgs.length > 0 ? msgs.join(' ') : null), (e: unknown) => onNotice(errText(e)));
+  });
 
   return (
-    <div className="slot">
+    <div className="slot" {...drop}>
       <div className="slot-head">
         <b>{slot.label}</b>
         {slot.required ? <em>required</em> : null}

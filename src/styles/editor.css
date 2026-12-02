@@ -69,3 +69,11 @@ button { font-family: inherit; }
 /* Fix: keep the rendered banner below the selection layer */
 .canvas-render { z-index: 0; isolation: isolate; pointer-events: none; }
 .canvas-overlay { z-index: 1; }
+
+/* BANNR: drag and drop */
+.drop-overlay { position: fixed; z-index: 50; pointer-events: none; display: grid; place-items: center;
+  border: 2px dashed var(--amber); border-radius: 10px; background: rgba(242, 169, 2, 0.08); }
+.drop-overlay span { padding: 8px 14px; border-radius: 6px; background: var(--panel); color: var(--text);
+  font-size: 13px; font-weight: 600; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4); }
+.slot[data-drop="over"] { outline: 2px dashed var(--amber); outline-offset: 2px; border-radius: 6px; }
+.tb-btn[draggable="true"] { cursor: grab; }

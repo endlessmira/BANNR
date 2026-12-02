@@ -42,7 +42,7 @@ function moveBy(deltas: Map<ID, Delta>, opts?: UpdateOptions): void {
 
 export type NewElementKind = 'text' | 'rect' | 'ellipse' | 'button';
 
-export function addElement(kind: NewElementKind): void {
+export function addElement(kind: NewElementKind, at?: { x: number; y: number }): void {
   const size = activeSize();
   if (!size) return;
   const el: BannerElement =
@@ -51,8 +51,11 @@ export function addElement(kind: NewElementKind): void {
     : createShape({ shape: kind === 'ellipse' ? 'ellipse' : 'rect', width: 80, height: 80 });
   el.width = Math.min(el.width, size.width);
   el.height = Math.min(el.height, size.height);
-  el.x = Math.round((size.width - el.width) / 2);
-  el.y = Math.round((size.height - el.height) / 2);
+  // Centred on the drop point (or the banner), kept inside the banner.
+  const cx = at ? at.x : size.width / 2;
+  const cy = at ? at.y : size.height / 2;
+  el.x = Math.round(Math.min(size.width - el.width, Math.max(0, cx - el.width / 2)));
+  el.y = Math.round(Math.min(size.height - el.height, Math.max(0, cy - el.height / 2)));
   el.zIndex = maxZ(size) + 1;
   edit((s) => { s.elements.push(el); });
   useEditorStore.getState().select([el.id]);
