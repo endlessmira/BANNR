@@ -55,7 +55,7 @@ describe('panorama render', () => {
     const out = panorama.render(defaultProps(panorama), {}, ctx);
     expect(count(out.html, 'data-nav="')).toBe(2);
     expect(count(out.html, 'class="bpn-fade')).toBe(2);
-    expect(out.css).toContain('#x .bpn-nav{width:28px');
+    expect(out.css).toContain('#x .bpn-nav{width:14px;height:28px'); // icon-only chevron, as wide as the icon
     expect(out.css).not.toContain('bpn-dot');
     expect(Object.keys(panorama.settingsSchema).some((k) => k.startsWith('dot'))).toBe(false);
   });
