@@ -1,4 +1,5 @@
-import { type ReactNode, useEffect, useRef, useState, useLayoutEffect, useSyncExternalStore } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState, useLayoutEffect, useSyncExternalStore } from 'react';
+import { checkRange } from './range';
 import type { Paint } from '@/model/types';
 import { safeColor } from '@/renderer/css';
 import { formatColor, parseColor, toHex } from '@/model/color';
@@ -69,9 +70,28 @@ export function Section({ title, children }: { title: string; children: ReactNod
     let any = titleHit;
     const body = root.querySelector(':scope > .psec-body');
     const kids: Element[] = body ? Array.from(body.children) : [];
+    const hits = (e: Element): boolean => {
+      const labels = Array.from(e.querySelectorAll('[aria-label]')).map((x) => x.getAttribute('aria-label') ?? '').join(' ');
+      return ((e.textContent ?? '') + ' ' + labels).toLowerCase().includes(q);
+    };
     for (const c of kids) {
-      const labels = Array.from(c.querySelectorAll('[aria-label]')).map((e) => e.getAttribute('aria-label') ?? '').join(' ');
-      const hit = titleHit || `${c.textContent ?? ''} ${labels}`.toLowerCase().includes(q);
+      let hit: boolean;
+      if (c.hasAttribute('data-cs-group')) {
+        // Component settings: search inside each group and row, so a match shows just that setting.
+        const head = (c.querySelector(':scope > .cs-head')?.textContent ?? '').toLowerCase();
+        const all = titleHit || head.includes(q);
+        hit = false;
+        for (const row of Array.from(c.querySelectorAll(':scope > .cs-row'))) {
+          let rowHit = false;
+          for (const f of Array.from(row.children)) {
+            const h = all || hits(f);
+            f.toggleAttribute('data-sq-hide', !h);
+            if (h) rowHit = true;
+          }
+          row.toggleAttribute('data-sq-hide', !rowHit);
+          if (rowHit) hit = true;
+        }
+      } else hit = titleHit || hits(c);
       c.toggleAttribute('data-sq-hide', !hit);
       if (hit) any = true;
     }
@@ -107,34 +127,76 @@ interface NumberFieldProps {
   max?: number;
   step?: number;
   suffix?: string;
+  /** Adds a slider under the box. On by default for % values that have a min and a max. */
+  slider?: boolean;
+  /** The slider's accessible name. Default: "<name> slider". */
+  sliderLabel?: string;
 }
 
-export function NumberField({ label, ariaLabel, value, onChange, min, max, step = 1, suffix }: NumberFieldProps) {
+export function NumberField(
+  { label, ariaLabel, value, onChange, min, max, step = 1, suffix, slider, sliderLabel }: NumberFieldProps,
+) {
   const [text, setText] = useState(fmt(value));
   const [focused, setFocused] = useState(false);
+  const [error, setError] = useState('');
+  const errorId = useId();
   useEffect(() => { if (!focused) setText(fmt(value)); }, [value, focused]);
-  return (
+  const name = ariaLabel ?? label;
+  const lo = min ?? 0;
+  const hi = max ?? 0;
+  const withSlider = min !== undefined && max !== undefined && hi > lo && (slider ?? suffix === '%');
+  const box = (
     <label className="nf">
       <span>{label}</span>
       <input
         type="number"
-        aria-label={ariaLabel ?? label}
+        aria-label={name}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
         value={text}
         min={min}
         max={max}
         step={step}
         onFocus={() => setFocused(true)}
-        onBlur={() => { setFocused(false); setText(fmt(value)); }}
+        onBlur={() => { setFocused(false); setError(''); setText(fmt(value)); }}
         onChange={(e) => {
           const raw = e.target.value;
           setText(raw);
           const n = Number(raw);
           if (raw.trim() === '' || !Number.isFinite(n)) return;
+          if (withSlider) {
+            // Out of range: explain it and keep the last valid value in the preview.
+            const r = checkRange(n, lo, hi, suffix);
+            setError(r.ok ? '' : r.message);
+            if (r.ok) onChange(r.value);
+            return;
+          }
           onChange(Math.min(max ?? Infinity, Math.max(min ?? -Infinity, n)));
         }}
       />
       {suffix && <em>{suffix}</em>}
     </label>
+  );
+  if (!withSlider) return box;
+  const shown = Math.min(hi, Math.max(lo, value));
+  const fill = ((shown - lo) / (hi - lo)) * 100;
+  return (
+    <div className="pf" data-pct-field="">
+      {box}
+      <input
+        type="range"
+        className="pf-range"
+        aria-label={sliderLabel ?? `${name} slider`}
+        min={lo}
+        max={hi}
+        step={step}
+        value={shown}
+        style={{ '--pf-fill': `${fill}%` } as CSSProperties}
+        onChange={(e) => { setError(''); onChange(Number(e.target.value)); }}
+      />
+      <span className="pf-scale" aria-hidden="true">{lo}–{hi}{suffix ?? ''}</span>
+      {error && <p id={errorId} className="pf-error" role="alert">{error}</p>}
+    </div>
   );
 }
 

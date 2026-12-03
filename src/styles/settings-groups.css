@@ -1,0 +1,15 @@
+/* Component settings: headed groups; every row (fill, stroke, shadow, ...) starts on a new line. */
+.psec-body > .cs-group { grid-column: 1 / -1; display: grid; gap: var(--space-4); min-width: 0; }
+.psec-body > .cs-group:has(> .cs-head) { padding-top: var(--space-4); border-top: 1px solid var(--divider); }
+.cs-head {
+  margin: 0; font: 600 11px/16px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+}
+.cs-row {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-3) 18px; align-items: start; min-width: 0;
+}
+.cs-row > * { min-width: 0; }
+.cs-row > :is(p, .grp, .slot, .btn-row, .notice, .anim-warn, .fit-notice, details),
+.cs-row > .sf:has(textarea) { grid-column: 1 / -1; }
+.cs-row > p { margin: calc(var(--space-1) * -1) 0 0; }
+.cs-row + .cs-row { padding-top: var(--space-3); border-top: 1px dashed var(--divider); }

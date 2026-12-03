@@ -19,6 +19,8 @@ import '@/styles/props-wide.css';
 import '@/styles/timeline-zoom.css';
 import '@/styles/scrollbars.css';
 import '@/styles/design-system.css';
+import '@/styles/sliders.css';
+import '@/styles/settings-groups.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('#root element missing');

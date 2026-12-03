@@ -13,6 +13,7 @@ import { emptyImageFile } from './emptyImage';
 import { useFileDrop } from '../dropFiles';
 import { componentWeightKB } from './weight';
 import { ComponentFitNotice } from './FitNotice';
+import { groupFields } from './fieldGroups';
 
 type Notice = (m: string | null) => void;
 type GroupField = Extract<SettingField, { type: 'group' }>;
@@ -96,12 +97,8 @@ function FieldControl({ field, value, onChange, aria, prefix, onNotice, onSelect
         );
       case 'slider':
         return (
-          <label className="sf comp-slider">
-            <span>{field.label}</span>
-            <input type="range" aria-label={aria} min={field.min} max={field.max} step={field.step ?? 1} value={Number(value)}
-              onChange={(e) => onChange(Number(e.target.value))} />
-            <em>{Number(value)}{field.suffix ?? ''}</em>
-          </label>
+          <NumberField label={field.label} ariaLabel={`${aria} value`} sliderLabel={aria} slider value={Number(value)}
+            min={field.min ?? 0} max={field.max ?? 100} step={field.step ?? 1} suffix={field.suffix} onChange={onChange} />
         );
       case 'color':
         return <ColorField label={aria} value={String(value)} onChange={onChange} />;
@@ -384,7 +381,12 @@ export function ComponentSettings({ el }: { el: ComponentElement }) {
         {def.presets && def.presets.length > 0 ? (
           <SelectField label="Preset" value={el.preset ?? ''} options={presets} onChange={(v) => setComponentPreset(el.id, v || null)} />
         ) : null}
-        {Object.entries(def.settingsSchema).filter(([, f]) => visibleField(f, props, def.settingsSchema)).map(([k, f]) => {
+        {groupFields(Object.entries(def.settingsSchema).filter(([, f]) => visibleField(f, props, def.settingsSchema))).map((g) => (
+          <div key={g.id} className="cs-group" data-cs-group={g.id}>
+            {g.title ? <h4 className="cs-head">{g.title}</h4> : null}
+            {g.rows.map((r) => (
+              <div key={r.id} className="cs-row" data-cs-row={r.id}>
+                {r.fields.map(([k, f]) => {
           const sp = f.type === 'group' ? f.selectProp : undefined;
           return (
             <FieldControl
@@ -399,7 +401,11 @@ export function ComponentSettings({ el }: { el: ComponentElement }) {
               initial={sp ? Number(props[sp]) - 1 : undefined}
             />
           );
-        })}
+                })}
+              </div>
+            ))}
+          </div>
+        ))}
         <button type="button" className="secondary small-btn" disabled={Object.keys(el.props).length === 0}
           onClick={() => resetComponentProps(el.id)}>
           Reset to {el.preset ? 'preset' : 'defaults'}

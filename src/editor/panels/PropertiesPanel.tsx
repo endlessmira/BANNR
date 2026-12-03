@@ -93,9 +93,9 @@ function ElementProperties({ el, onUpload }: { el: BannerElement; onUpload: OnUp
             <NumberField label="H" ariaLabel="Height" min={1} value={el.height} onChange={(v) => set('h', (e) => setFrame(e, { height: v }))} />
             <NumberField label="Rotate" ariaLabel="Rotation" suffix="°" value={el.rotation}
               onChange={(v) => set('rot', (e) => { if (canRotate(e)) e.rotation = normalizeAngle(v); })} />
-            <NumberField label="Opacity" suffix="%" min={0} max={100} value={Math.round(el.opacity * 100)}
-              onChange={(v) => set('op', (e) => { e.opacity = Math.min(1, Math.max(0, v / 100)); })} />
           </div>
+          <NumberField label="Opacity" suffix="%" min={0} max={100} value={Math.round(el.opacity * 100)}
+            onChange={(v) => set('op', (e) => { e.opacity = Math.min(1, Math.max(0, v / 100)); })} />
         </Section>
 
         {el.type === 'text' && (
@@ -165,7 +165,12 @@ function Typography({ id, t, isText }: { id: ID; t: TextStyle; isText: boolean }
       <SelectField label="Font" value={t.fontFamily} options={fonts} onChange={(v) => editText(id, 'font', (x) => { x.fontFamily = v; })} />
       <button type="button" className="secondary small-btn" onClick={() => setFontsOpen(true)}>Manage fonts…</button>
       {fontsOpen && <FontsDialog onClose={() => setFontsOpen(false)} />}
-      <div className="grid2">
+      <div className="grid2" data-group="type-style">
+        <SelectField label="Weight" value={String(t.fontWeight)} options={WEIGHTS}
+          onChange={(v) => editText(id, 'fw', (x) => { x.fontWeight = Number(v); })} />
+        <SelectField label="Style" value={t.fontStyle} options={STYLES} onChange={(v) => editText(id, 'fst', (x) => { x.fontStyle = v; })} />
+      </div>
+      <div className="grid2" data-group="type-metrics">
         <NumberField label="Size" ariaLabel="Font size" min={1} value={t.fontSize}
           onChange={(v) => editText(id, 'fs', (x) => { x.fontSize = Math.max(1, v); })} />
         <NumberField label="Line" ariaLabel="Line height" min={0.5} step={0.05} value={t.lineHeight}
@@ -173,15 +178,14 @@ function Typography({ id, t, isText }: { id: ID; t: TextStyle; isText: boolean }
         <NumberField label="Spacing" ariaLabel="Letter spacing" step={0.5} value={t.letterSpacing}
           onChange={(v) => editText(id, 'ls', (x) => { x.letterSpacing = v; })} />
       </div>
-      <SelectField label="Weight" value={String(t.fontWeight)} options={WEIGHTS}
-        onChange={(v) => editText(id, 'fw', (x) => { x.fontWeight = Number(v); })} />
-      <SelectField label="Style" value={t.fontStyle} options={STYLES} onChange={(v) => editText(id, 'fst', (x) => { x.fontStyle = v; })} />
       <ColorField label="Text color" value={t.color} onChange={(c) => editText(id, 'color', (x) => { x.color = c; })} />
-      <SelectField label="Align" value={t.align} options={ALIGNS} onChange={(v) => editText(id, 'align', (x) => { x.align = v; })} />
-      {isText && (
-        <SelectField label="Vertical" value={t.verticalAlign} options={VALIGNS}
-          onChange={(v) => editText(id, 'valign', (x) => { x.verticalAlign = v; })} />
-      )}
+      <div className="grid2" data-group="type-align">
+        <SelectField label="Align" value={t.align} options={ALIGNS} onChange={(v) => editText(id, 'align', (x) => { x.align = v; })} />
+        {isText && (
+          <SelectField label="Vertical" value={t.verticalAlign} options={VALIGNS}
+            onChange={(v) => editText(id, 'valign', (x) => { x.verticalAlign = v; })} />
+        )}
+      </div>
       <SelectField label="Case" value={t.textTransform} options={CASES} onChange={(v) => editText(id, 'case', (x) => { x.textTransform = v; })} />
       <label className="check">
         <input
