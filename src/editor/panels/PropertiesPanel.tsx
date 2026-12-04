@@ -188,31 +188,33 @@ function Typography({ id, t, isText }: { id: ID; t: TextStyle; isText: boolean }
         )}
       </div>
       <SelectField label="Case" value={t.textTransform} options={CASES} onChange={(v) => editText(id, 'case', (x) => { x.textTransform = v; })} />
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={!!ts}
-          onChange={(e) => {
-            const on = e.target.checked;
-            editText(id, 'ts-on', (x) => {
-              if (on) x.textShadow = { x: 0, y: 2, blur: 4, color: 'rgba(0,0,0,0.5)' };
-              else delete x.textShadow;
-            });
-          }}
-        />
-        Text shadow
-      </label>
-      {ts && (
-        <>
-          <div className="grid2">
-            <NumberField label="X" ariaLabel="Text shadow X" value={ts.x} onChange={(v) => editText(id, 'tsx', (x) => { if (x.textShadow) x.textShadow.x = v; })} />
-            <NumberField label="Y" ariaLabel="Text shadow Y" value={ts.y} onChange={(v) => editText(id, 'tsy', (x) => { if (x.textShadow) x.textShadow.y = v; })} />
-            <NumberField label="Blur" ariaLabel="Text shadow blur" min={0} value={ts.blur}
-              onChange={(v) => editText(id, 'tsb', (x) => { if (x.textShadow) x.textShadow.blur = v; })} />
-          </div>
-          <ColorField label="Text shadow color" value={ts.color} onChange={(c) => editText(id, 'tsc', (x) => { if (x.textShadow) x.textShadow.color = c; })} />
-        </>
-      )}
+      <div className="ps-switch" data-ps-switch="text-shadow" data-on={!!ts}>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={!!ts}
+            onChange={(e) => {
+              const on = e.target.checked;
+              editText(id, 'ts-on', (x) => {
+                if (on) x.textShadow = { x: 0, y: 2, blur: 4, color: 'rgba(0,0,0,0.5)' };
+                else delete x.textShadow;
+              });
+            }}
+          />
+          Text shadow
+        </label>
+        {ts && (
+          <>
+            <div className="grid2">
+              <NumberField label="X" ariaLabel="Text shadow X" value={ts.x} onChange={(v) => editText(id, 'tsx', (x) => { if (x.textShadow) x.textShadow.x = v; })} />
+              <NumberField label="Y" ariaLabel="Text shadow Y" value={ts.y} onChange={(v) => editText(id, 'tsy', (x) => { if (x.textShadow) x.textShadow.y = v; })} />
+              <NumberField label="Blur" ariaLabel="Text shadow blur" min={0} value={ts.blur}
+                onChange={(v) => editText(id, 'tsb', (x) => { if (x.textShadow) x.textShadow.blur = v; })} />
+            </div>
+            <ColorField label="Text shadow color" value={ts.color} onChange={(c) => editText(id, 'tsc', (x) => { if (x.textShadow) x.textShadow.color = c; })} />
+          </>
+        )}
+      </div>
     </Section>
   );
 }
@@ -314,67 +316,71 @@ function BoxSections({ el }: { el: Exclude<BannerElement, GroupElement | Compone
       )}
 
       <Section title="Stroke">
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={!!stroke}
-            onChange={(e) => {
-              const on = e.target.checked;
-              editBox(id, 'st-on', (b) => {
-                if (on) b.stroke = { width: 1, color: '#000000', style: 'solid' };
-                else delete b.stroke;
-              });
-            }}
-          />
-          Stroke
-        </label>
-        {stroke && (
-          <>
-            <div className="grid2">
-              <NumberField label="Width" ariaLabel="Stroke width" min={0} value={stroke.width}
-                onChange={(v) => editBox(id, 'stw', (b) => { if (b.stroke) b.stroke.width = v; })} />
-              <SelectField label="Style" value={stroke.style} options={STROKES}
-                onChange={(v) => editBox(id, 'sts', (b) => { if (b.stroke) b.stroke.style = v; })} />
-            </div>
-            <ColorField label="Stroke color" value={stroke.color} onChange={(c) => editBox(id, 'stc', (b) => { if (b.stroke) b.stroke.color = c; })} />
-          </>
-        )}
+        <div className="ps-switch" data-ps-switch="stroke" data-on={!!stroke}>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={!!stroke}
+              onChange={(e) => {
+                const on = e.target.checked;
+                editBox(id, 'st-on', (b) => {
+                  if (on) b.stroke = { width: 1, color: '#000000', style: 'solid' };
+                  else delete b.stroke;
+                });
+              }}
+            />
+            Stroke
+          </label>
+          {stroke && (
+            <>
+              <div className="grid2">
+                <NumberField label="Width" ariaLabel="Stroke width" min={0} value={stroke.width}
+                  onChange={(v) => editBox(id, 'stw', (b) => { if (b.stroke) b.stroke.width = v; })} />
+                <SelectField label="Style" value={stroke.style} options={STROKES}
+                  onChange={(v) => editBox(id, 'sts', (b) => { if (b.stroke) b.stroke.style = v; })} />
+              </div>
+              <ColorField label="Stroke color" value={stroke.color} onChange={(c) => editBox(id, 'stc', (b) => { if (b.stroke) b.stroke.color = c; })} />
+            </>
+          )}
+        </div>
         {/* The corner radius is in the Corners section. */}
       </Section>
 
       <Section title="Shadow">
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={!!shadow}
-            onChange={(e) => {
-              const on = e.target.checked;
-              editBox(id, 'sh-on', (b) => {
-                if (on) b.shadows = [{ x: 0, y: 4, blur: 12, spread: 0, color: 'rgba(0,0,0,0.35)' }];
-                else delete b.shadows;
-              });
-            }}
-          />
-          Drop shadow
-        </label>
-        {shadow && (
-          <>
-            <div className="grid2">
-              {SHADOW_KEYS.map(([k, label]) => (
-                <NumberField
-                  key={k}
-                  label={label}
-                  ariaLabel={`Shadow ${k}`}
-                  min={k === 'blur' ? 0 : undefined}
-                  value={shadow[k]}
-                  onChange={(v) => editBox(id, `sh-${k}`, (b) => { const s0 = b.shadows?.[0]; if (s0) s0[k] = v; })}
-                />
-              ))}
-            </div>
-            <ColorField label="Shadow color" value={shadow.color}
-              onChange={(c) => editBox(id, 'sh-c', (b) => { const s0 = b.shadows?.[0]; if (s0) s0.color = c; })} />
-          </>
-        )}
+        <div className="ps-switch" data-ps-switch="shadow" data-on={!!shadow}>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={!!shadow}
+              onChange={(e) => {
+                const on = e.target.checked;
+                editBox(id, 'sh-on', (b) => {
+                  if (on) b.shadows = [{ x: 0, y: 4, blur: 12, spread: 0, color: 'rgba(0,0,0,0.35)' }];
+                  else delete b.shadows;
+                });
+              }}
+            />
+            Drop shadow
+          </label>
+          {shadow && (
+            <>
+              <div className="grid2">
+                {SHADOW_KEYS.map(([k, label]) => (
+                  <NumberField
+                    key={k}
+                    label={label}
+                    ariaLabel={`Shadow ${k}`}
+                    min={k === 'blur' ? 0 : undefined}
+                    value={shadow[k]}
+                    onChange={(v) => editBox(id, `sh-${k}`, (b) => { const s0 = b.shadows?.[0]; if (s0) s0[k] = v; })}
+                  />
+                ))}
+              </div>
+              <ColorField label="Shadow color" value={shadow.color}
+                onChange={(c) => editBox(id, 'sh-c', (b) => { const s0 = b.shadows?.[0]; if (s0) s0.color = c; })} />
+            </>
+          )}
+        </div>
       </Section>
     </>
   );
@@ -417,24 +423,26 @@ function SizeProperties({ size, onUpload }: { size: Size; onUpload: OnUpload }) 
         </Section>
 
         <LoopSettings size={size} />
-        <ClickThroughSection />
+        <ClickThroughSection size={size} />
         <Section title="Border">
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={size.border.enabled}
-              onChange={(e) => { const on = e.target.checked; edit('border-on', (s) => { s.border.enabled = on; }); }}
-            />
-            Add border
-          </label>
-          {size.border.enabled && (
-            <>
-              <ColorField label="Border color" value={size.border.color} onChange={(c) => edit('border-c', (s) => { s.border.color = c; })} />
-              <NumberField label="Width" ariaLabel="Border width" min={1} max={10} suffix="px" value={size.border.width}
-                onChange={(v) => edit('border-w', (s) => { s.border.width = Math.min(10, Math.max(1, Math.round(v))); })} />
-              <button type="button" className="secondary small-btn" onClick={applyBorderToAll}>Apply to all sizes</button>
-            </>
-          )}
+          <div className="ps-switch" data-ps-switch="border" data-on={size.border.enabled}>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={size.border.enabled}
+                onChange={(e) => { const on = e.target.checked; edit('border-on', (s) => { s.border.enabled = on; }); }}
+              />
+              Add border
+            </label>
+            {size.border.enabled && (
+              <>
+                <ColorField label="Border color" value={size.border.color} onChange={(c) => edit('border-c', (s) => { s.border.color = c; })} />
+                <NumberField label="Width" ariaLabel="Border width" min={1} max={10} suffix="px" value={size.border.width}
+                  onChange={(v) => edit('border-w', (s) => { s.border.width = Math.min(10, Math.max(1, Math.round(v))); })} />
+                <button type="button" className="secondary small-btn" onClick={applyBorderToAll}>Apply to all sizes</button>
+              </>
+            )}
+          </div>
           <p className="muted small">Optional. Only needed if a publisher asks for a visible border.</p>
         </Section>
       </div>

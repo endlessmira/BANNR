@@ -51,6 +51,8 @@ export interface Size {
   animationSettings: AnimationSettings;
   /** Set when generated from the master size. */
   derivedFrom?: ID;
+  /** This size's own click-through URL. Missing or empty = the project's landing URL. */
+  landingUrl?: string;
 }
 
 export interface Background {

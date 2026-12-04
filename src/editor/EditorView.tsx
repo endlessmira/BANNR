@@ -1,3 +1,4 @@
+import { AssetUrlsContext } from './assetUrlsContext';
 import { type CSSProperties, type DragEvent, type ReactNode, useCallback, useEffect, useState } from 'react';
 import { BannerPreview, type PlayState, type SeekRequest } from '@/app/components/BannerPreview';
 import { ExportDialog } from '@/export/ExportDialog';
@@ -262,7 +263,7 @@ export function EditorView({ onExit }: { onExit: () => void }) {
           title="Drag to resize · double-click to reset" onPointerDown={panel.start} onDoubleClick={panel.reset} />
         <aside className="panel panel-right">
           <PanelBar />
-          <PropertiesPanel size={size} selected={selected} onUpload={onUpload} />
+          <AssetUrlsContext.Provider value={assetUrls}><PropertiesPanel size={size} selected={selected} onUpload={onUpload} /></AssetUrlsContext.Provider>
         </aside>
       </main>
     </div>

@@ -4,10 +4,10 @@ import JSZip from 'jszip';
 import { addAt, newProject } from './helpers';
 
 const PNG_1PX = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
-const PLATFORMS = ['adform', 'cm360', 'dv360', 'ttd'] as const;
+const PLATFORMS = ['default', 'adform', 'cm360', 'dv360', 'flashtalking', 'ttd'] as const;
 
-test('a banner built from scratch exports correctly for all four platforms', async ({ page }) => {
-  test.setTimeout(120_000);
+test('a banner built from scratch exports correctly for every platform', async ({ page }) => {
+  test.setTimeout(180_000);
 
   // ── Build the banner ──
   await newProject(page);
@@ -65,7 +65,13 @@ test('a banner built from scratch exports correctly for all four platforms', asy
         expect(files).not.toContain('manifest.json');
         expect(html).toContain(`<meta name="ad.size" content="width=${w},height=${h}">`);
         if (id === 'ttd') expect(html).toContain('function getClickTag()');
+        else if (id === 'default') expect(html).toContain("k.toLowerCase() === 'clicktag'");
         else expect(html).toContain('var clickTag = "";');
+        if (id === 'flashtalking') {
+          expect(files).toContain('manifest.js');
+          expect(html).toContain('cdn.flashtalking.com');
+          expect(await zip.file('manifest.js')!.async('string')).toContain('"clickTagCount": 1');
+        } else expect(files).not.toContain('manifest.js');
       }
     }
 

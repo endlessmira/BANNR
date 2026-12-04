@@ -1,0 +1,29 @@
+/* BANNR Design System: export checks. Every check has a labelled tag; colours come from the status tokens. */
+.check-status { color: var(--pass); }
+.check-status[data-errors="true"] { color: var(--error); }
+.checklist { gap: var(--space-2); }
+.check-size { padding: var(--space-3); border-radius: var(--r-card); border-color: var(--divider); background: var(--shell); font-size: 13px; }
+.check-head { font: 600 13px/18px var(--sans); color: var(--ink); }
+.check-size summary { margin-top: var(--space-2); font-size: 12px; color: var(--muted); }
+.check-list { gap: var(--space-2); margin-top: var(--space-2); }
+.check-item, .check-item[data-level="error"], .check-item[data-level="warning"], .check-item[data-level="pass"] {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2); align-items: start;
+  line-height: 18px; color: var(--ink);
+}
+.check-item[data-level="pass"] .check-msg { color: var(--muted); }
+.check-item small { color: var(--muted); word-break: break-all; }
+.check-tag {
+  padding: 1px 8px; border: 1px solid transparent; border-radius: 999px;
+  font: 600 11px/16px var(--mono); white-space: nowrap;
+}
+.check-item[data-level="error"] .check-tag { color: var(--error); background: var(--error-bg); border-color: var(--error-edge); }
+.check-item[data-level="warning"] .check-tag { color: var(--warn); background: var(--warn-bg); }
+.check-item[data-level="pass"] .check-tag { color: var(--pass); background: var(--pass-bg); }
+
+.kb-counter { border-color: var(--divider); background: var(--panel); color: var(--muted); font-family: var(--mono); }
+.kb-counter[data-level="warning"] { border-color: var(--warn); color: var(--warn); }
+.kb-counter[data-level="error"] { border-color: var(--error); color: var(--error); }
+
+.export-report li { border-radius: var(--r-control); border-color: var(--divider); background: var(--shell); color: var(--muted); }
+.export-report b { color: var(--ink); }
+.export-report .note { color: var(--warn); }

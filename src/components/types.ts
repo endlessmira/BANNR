@@ -91,6 +91,8 @@ export interface ComponentDefinition {
   upgradeProps?(raw: Readonly<Record<string, unknown>>): Record<string, unknown>;
   /** A custom settings editor for some of the settings ('layered-slides': Carousel Set layers and slides). */
   editor?: 'layered-slides';
+  /** Choosing a value for this setting applies the preset that sets the same value (with its tuned settings). */
+  presetFollows?: string;
   defaultSize: { width: number; height: number };
   minSize: { width: number; height: number };
   recommendedSizes: readonly string[];

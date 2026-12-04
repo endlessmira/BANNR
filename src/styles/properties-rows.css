@@ -1,0 +1,36 @@
+/* BANNR Design System: Properties rows. An on/off setting starts its own line; when it controls other
+   settings it heads a card with them (Stroke, Shadow, Border, Text shadow, URL per size). */
+.psec-body > .check, .psec-body > .ps-switch { grid-column: 1 / -1; }
+.ps-switch {
+  display: grid; gap: var(--space-3); min-width: 0; padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--divider); border-radius: var(--r-card); background: var(--raised);
+}
+.ps-switch[data-on="false"] { background: transparent; }
+.ps-switch[data-on="true"] > .check { padding-bottom: var(--space-2); border-bottom: 1px solid var(--divider); }
+.ps-switch > .check { min-height: var(--h-compact); }
+
+/* Checkboxes in the Properties panel look like switches (design manual: Choices & switches). */
+.panel-right label.check { display: flex; align-items: center; gap: var(--space-2); color: var(--ink); font-weight: 600; cursor: pointer; }
+.panel-right label.check > input[type="checkbox"] {
+  -webkit-appearance: none; appearance: none; position: relative; flex: none;
+  width: 34px; height: 18px; margin: 0; border: 1px solid var(--edge); border-radius: 999px; background: var(--shell); cursor: pointer;
+}
+.panel-right label.check > input[type="checkbox"]::before {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--muted);
+}
+.panel-right label.check > input[type="checkbox"]:checked { background: var(--amber); border-color: var(--amber); }
+.panel-right label.check > input[type="checkbox"]:checked::before { transform: translateX(16px); background: var(--shell); }
+.panel-right label.check > input[type="checkbox"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.panel-right label.check > input[type="checkbox"]:disabled { opacity: .5; cursor: not-allowed; }
+@media (prefers-reduced-motion: no-preference) {
+  .panel-right label.check > input[type="checkbox"], .panel-right label.check > input[type="checkbox"]::before {
+    transition: background-color var(--motion-control) ease, transform var(--motion-control) ease;
+  }
+}
+
+/* Image thumbnails (slot pills, layer images) */
+.slot-thumb, .img-thumb {
+  flex: none; width: 24px; height: 24px; object-fit: cover; border-radius: 4px; border: 1px solid var(--edge);
+  background: repeating-conic-gradient(#2a2a30 0 25%, #1f1f24 0 50%) 0 0 / 8px 8px; pointer-events: none;
+}
+.img-thumb { width: 28px; height: 28px; }

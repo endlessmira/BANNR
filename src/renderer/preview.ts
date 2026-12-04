@@ -1,3 +1,4 @@
+import { withSizeLanding } from '@/model/landing';
 import { getAdapter } from '@/export/adapters/registry';
 import type { Project, Size } from '@/model/types';
 import { jsString } from './escape';
@@ -47,7 +48,8 @@ export const PREVIEW_HEAD_SHIM =
  * plus preview-only globals (e.g. an Adform dhtml stub, so nothing loads from the network) and a
  * bannr.track() that reports events to the editor.
  */
-export function previewInjection(project: Project, size: Size): { head: string; bodyEnd: string } {
+export function previewInjection(base: Project, size: Size): { head: string; bodyEnd: string } {
+  const project = withSizeLanding(base, size);
   const a = getAdapter(project.selectedPlatform);
   return {
     head: [PREVIEW_HEAD_SHIM, a.previewGlobals ? `<script>${a.previewGlobals}<\/script>` : '', a.injectHead(size, project)]

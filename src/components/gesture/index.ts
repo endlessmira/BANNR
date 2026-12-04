@@ -265,6 +265,7 @@ export const gesture: ComponentDefinition = {
   ],
   hidePresetCards: true,
   hidePresetPicker: true,
+  presetFollows: 'gesture',
   defaultSize: { width: 300, height: 250 },
   minSize: { width: 40, height: 40 },
   recommendedSizes: ['480x480', '300x250', '300x300', '300x600', '480x300', '320x480', '970x250'],

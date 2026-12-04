@@ -1,3 +1,4 @@
+import { withSizeLanding } from '@/model/landing';
 import JSZip from 'jszip';
 import type { ID, Project, Size } from '@/model/types';
 import { sanitizeFileName } from '@/persistence/hash';
@@ -76,7 +77,7 @@ export async function buildSizeZip(project: Project, sizeId: ID, deps: ExportDep
   const doc = renderBanner(project, sizeId, {
     resolveAsset: (id) => plan.get(id)?.path ?? `images/${id}`,
     animationEngine: cssKeyframesEngine,
-    injection: { head: adapter.injectHead(size, project), bodyEnd: adapter.injectClickScript(project) },
+    injection: { head: adapter.injectHead(size, withSizeLanding(project, size)), bodyEnd: adapter.injectClickScript(withSizeLanding(project, size)) },
   });
 
   const zip = new JSZip();
@@ -88,7 +89,7 @@ export async function buildSizeZip(project: Project, sizeId: ID, deps: ExportDep
   };
 
   for (const [path, text] of Object.entries(doc.files)) addText(path, text);
-  for (const [path, v] of Object.entries(adapter.extraFiles(size, project))) {
+  for (const [path, v] of Object.entries(adapter.extraFiles(size, withSizeLanding(project, size)))) {
     if (typeof v === 'string') {
       addText(path, v);
     } else {

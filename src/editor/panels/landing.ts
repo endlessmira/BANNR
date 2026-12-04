@@ -11,5 +11,5 @@ export function checkLanding(raw: string): LandingCheck {
     return { tone: 'error', message: '× Enter a full URL, e.g. https://example.com.' };
   }
   if (url.protocol === 'http:') return { tone: 'warn', message: '! This URL uses http://. Most platforms expect https://.' };
-  return { tone: 'pass', message: '✓ Valid. Used by every size and the Export dialog.' };
+  return { tone: 'pass', message: '✓ Valid. Used by every size without its own URL.' };
 }

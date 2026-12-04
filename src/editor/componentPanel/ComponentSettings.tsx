@@ -1,3 +1,4 @@
+import { AssetUrlsContext } from '../assetUrlsContext';
 import {
   type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode,
   createContext, useContext, useEffect, useId, useRef, useState,
@@ -43,6 +44,7 @@ function ImageControl(
   { label: string; title?: string; value: string; onChange: (id: string) => void; onNotice: Notice },
 ) {
   const assets = useEditorStore((s) => s.project?.assets);
+  const urls = useContext(AssetUrlsContext);
   const images = Object.values(assets ?? {}).filter((a) => a.kind === 'image');
   const size = useContext(EmptySize);
   const upload = (files: File[]) => {
@@ -61,7 +63,7 @@ function ImageControl(
   const drop = useFileDrop((f) => upload(f.slice(0, 1)));
   return (
     <div className="slot img-ctl" {...drop}>
-      <div className="slot-head"><b>{title ?? label}</b><small>{value ? (assets?.[value]?.fileName ?? 'image') : 'none'}</small></div>
+      <div className="slot-head"><b>{title ?? label}</b>{value && urls[value] ? <img className="img-thumb" src={urls[value]} alt="" draggable={false} /> : null}<small>{value ? (assets?.[value]?.fileName ?? 'image') : 'none'}</small></div>
       <div className="btn-row">
         <FileButton label="Upload…" onFiles={upload} />
         <button type="button" className="secondary small-btn" aria-label={`Leave ${label} empty`}
@@ -290,6 +292,7 @@ interface SlotProps { el: ComponentElement; slot: SlotDefinition; onNotice: Noti
 
 function SlotEditor({ el, slot, onNotice }: SlotProps) {
   const assets = useEditorStore((s) => s.project?.assets);
+  const urls = useContext(AssetUrlsContext);
   const values = (el.slots[slot.name] ?? []).filter((v) => v.kind === slot.kind);
   const max = slot.max ?? 1;
   const set = (vs: SlotValue[]) => setSlotValues(el.id, slot.name, vs);
@@ -407,6 +410,7 @@ function SlotEditor({ el, slot, onNotice }: SlotProps) {
             >
               <span className="slot-grip" aria-hidden="true">⠿</span>
               <span className="slot-num" aria-hidden="true">{i + 1}</span>
+              {v.kind === 'image' && urls[v.assetId] ? <img className="slot-thumb" src={urls[v.assetId]} alt="" draggable={false} /> : null}
               {v.kind === 'image' ? (
                 <span className="slot-name" title={pillName(v)}>{pillName(v)}</span>
               ) : (
@@ -521,7 +525,11 @@ export function ComponentSettings({ el }: { el: ComponentElement }) {
               aria={f.label}
               prefix=""
               onNotice={setNotice}
-              onChange={(v) => setComponentProp(el.id, k, v as ComponentPropValue)}
+              onChange={(v) => {
+                const pid = def.presetFollows === k ? def.presets?.find((x) => x.props[k] === v)?.id : undefined;
+                if (pid) setComponentPreset(el.id, pid);
+                else setComponentProp(el.id, k, v as ComponentPropValue);
+              }}
               onSelect={sp ? (i) => setComponentProp(el.id, sp, i + 1) : undefined}
               initial={sp ? Number(props[sp]) - 1 : undefined}
             />

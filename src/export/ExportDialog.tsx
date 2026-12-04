@@ -23,7 +23,8 @@ const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 function CheckItem({ r }: { r: ValidationResult }) {
   return (
     <li className="check-item" data-level={r.level}>
-      {ICON[r.level]} {r.message}{r.detail ? <small> · {r.detail}</small> : null}
+      <span className="check-tag">{ICON[r.level]} {r.level === 'error' ? (r.blocks === false ? 'Error' : 'Blocks download') : r.level === 'warning' ? 'Warning' : 'Pass'}</span>
+      <span className="check-msg">{r.message}{r.detail ? <small> · {r.detail}</small> : null}</span>
     </li>
   );
 }

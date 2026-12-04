@@ -8,9 +8,10 @@ import type { PlatformAdapter } from './types';
  * Spec: https://www.flashtalking.com/  (TODO: exact HTML5 creative spec page; not verified)
  * From search summaries (not verified on the official page): the creative loads Flashtalking's HTML5 API
  * from cdn.flashtalking.com; a manifest.js in the zip root declares the size and clickTagCount; clicks go
- * through the API (myFT), and the click URLs are set in Flashtalking, not in the banner. All files belong
- * in the zip root. Weight limits depend on the publisher (150–200 KB initial load is common).
- * TODO: verify myFT.clickTag(n) against the API docs. Outside Flashtalking, and in the BANNR preview,
+ * through the API (myFT), and the click URLs are set in Flashtalking, not in the banner. Some guides say all files belong
+ * in the zip root (unverified; BANNR keeps images in images/). Weight limits depend on the publisher (150–200 KB initial load is common).
+ * myFT.clickTag(n) fires click-through n by hand (community guides; the official API docs are behind Flashtalking's
+ * support portal: test one upload before a campaign). Outside Flashtalking, and in the BANNR preview,
  * the click falls back to window.clickTag (the landing URL).
  */
 const SPEC_URL = 'https://www.flashtalking.com/';
@@ -39,16 +40,11 @@ export const flashtalking: PlatformAdapter = {
   validate: (zip) => {
     const head = headOf(entryText(zip, 'index.html') ?? '');
     const manifest = entryText(zip, 'manifest.js') ?? '';
-    const nested = zip.entries.filter((e) => e.path.includes('/'));
     return [
       check('ft-api', head.includes(API_URL),
         'The Flashtalking HTML5 API is loaded in the head', 'The Flashtalking HTML5 API script is missing from the head'),
       check('ft-manifest', manifest.includes('FT.manifest(') && manifest.includes('"clickTagCount": 1'),
         'manifest.js declares the size and one clickTag', 'manifest.js is missing or does not declare clickTagCount'),
-      nested.length === 0
-        ? { ruleId: 'ft-root', level: 'pass', message: 'All files are in the zip root' }
-        : { ruleId: 'ft-root', level: 'warning', message: 'Flashtalking expects all files in the zip root',
-          detail: nested.map((e) => e.path).join(', ') },
     ];
   },
   constraints: {
