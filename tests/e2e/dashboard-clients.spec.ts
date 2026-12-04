@@ -46,8 +46,8 @@ test('projects belong to clients: clients A–Z, projects newest first, recent o
   await expect(page.getByRole('region', { name: 'Zeta', exact: true }).locator('.card-name')).toHaveText(['First', 'Zed project']);
 
   // Deleting a client keeps its projects, under "No client".
-  page.once('dialog', (d) => void d.accept());
   await page.getByRole('button', { name: 'Delete client Zeta', exact: true }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete client', exact: true }).click();
   await expect(page.locator('.client-sec h2')).toHaveText(['acme', 'No client']);
   await expect(page.getByRole('region', { name: 'No client', exact: true }).locator('.card-name')).toHaveText(['First', 'Zed project']);
 });

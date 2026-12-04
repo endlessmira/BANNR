@@ -1,3 +1,4 @@
+import { openLayerMenu } from '../layerMenu';
 import { useState } from 'react';
 import type { BannerElement, ID, Size } from '@/model/types';
 import { arrange, groupSelection, moveLayer, renameLayer, stackOrder, toggleLayer, ungroupSelection } from '../layers';
@@ -79,6 +80,7 @@ export function LayersPanel({ size }: { size: Size }) {
               onDragEnd={endDrag}
               onClick={(e) => select([el.id], e.shiftKey ? 'toggle' : 'replace')}
               onDoubleClick={() => setRenaming({ id: el.id, name: el.name })}
+              onContextMenu={(e) => openLayerMenu(e, el, { rename: () => setRenaming({ id: el.id, name: el.name }) })}
               title="Click to select · double-click to rename · drag to reorder"
             >
               <span className="layer-icon">{icon(el)}</span>

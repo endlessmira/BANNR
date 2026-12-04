@@ -1,3 +1,4 @@
+import { openLayerMenu } from '../layerMenu';
 import {
   type CSSProperties, type PointerEvent as ReactPointerEvent, useEffect, useLayoutEffect, useMemo, useRef, useState,
 } from 'react';
@@ -240,7 +241,8 @@ export function EditorCanvas({ project, sizeId, assetUrls, zoom }: Props) {
               left: el.x, top: el.y, width: el.width, height: el.height,
               transform: el.rotation ? `rotate(${el.rotation}deg)` : undefined,
             }}
-            onPointerDown={(e) => onHitboxDown(e, el)}
+            onPointerDown={(e) => { if (e.button !== 2) onHitboxDown(e, el); }}
+  onContextMenu={(e) => openLayerMenu(e, el)}
           />
         ))}
       </div>

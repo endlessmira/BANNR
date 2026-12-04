@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { openMenu } from '@/ui/menu';
+import { confirmAction } from '@/ui/confirm';
+import { type MouseEvent as ReactMouseEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import logoUrl from '@/assets/bannr-logo.svg';
 import { saveQueue } from '@/editor/hooks/useAutosave';
 import { cloneProject, createProject } from '@/model/factories';
@@ -72,7 +74,12 @@ export function Dashboard({ onOpen }: { onOpen: (id: ID) => void }) {
   };
 
   const remove = async (s: ProjectSummary) => {
-    if (!window.confirm(`Delete "${s.name}"? This cannot be undone.`)) return;
+    const ok = await confirmAction({
+      title: `Delete "${s.name}"?`,
+      message: 'The project and its banners are deleted from this browser. This cannot be undone.',
+      confirmLabel: 'Delete project', danger: true,
+    });
+    if (!ok) return;
     await projectRepo.delete(s.id);
     forgetRecent(s.id);
     await refresh();
@@ -115,10 +122,14 @@ export function Dashboard({ onOpen }: { onOpen: (id: ID) => void }) {
 
   // Deleting a client never deletes projects: they move to "No client".
   const removeClient = async (c: Client, items: ProjectSummary[]) => {
-    const msg = items.length > 0
-      ? `Delete client "${c.name}"? Its ${plural(items.length, 'project')} will move to "No client". No projects are deleted.`
-      : `Delete client "${c.name}"?`;
-    if (!window.confirm(msg)) return;
+    const ok = await confirmAction({
+      title: `Delete client "${c.name}"?`,
+      message: items.length > 0
+        ? `Its ${plural(items.length, 'project')} will move to "No client". No projects are deleted.`
+        : 'This client has no projects.',
+      confirmLabel: 'Delete client', danger: true,
+    });
+    if (!ok) return;
     for (const s of items) {
       const p = await projectRepo.get(s.id);
       if (p) {
@@ -136,8 +147,19 @@ export function Dashboard({ onOpen }: { onOpen: (id: ID) => void }) {
   const recent = useMemo(() => recentProjects(projects ?? [], recentList(), 4), [projects]);
   const clientOf = (id?: ID): string => clients.find((c) => c.id === id)?.name ?? 'No client';
 
+  const openCardMenu = (e: ReactMouseEvent<HTMLElement>, p: ProjectSummary) => {
+    e.preventDefault();
+    openMenu(e.clientX, e.clientY, [
+      { label: 'Open', onSelect: () => onOpen(p.id) },
+      { label: 'Duplicate', onSelect: () => { void duplicate(p.id); } },
+      { label: 'Rename', onSelect: () => setRenaming({ id: p.id, name: p.name }) },
+      'sep',
+      { label: 'Delete project', danger: true, onSelect: () => { void remove(p); } },
+    ], { label: `Actions for ${p.name}` });
+  };
+
   const card = (p: ProjectSummary) => (
-    <article key={p.id} className="card" data-project={p.id}>
+    <article key={p.id} className="card" data-project={p.id} onContextMenu={(e) => openCardMenu(e, p)}>
       {renaming?.id === p.id ? (
         <input
           className="text-input"

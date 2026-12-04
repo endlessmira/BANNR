@@ -1,3 +1,5 @@
+import { MenuHost } from '@/ui/menu';
+import { ConfirmHost } from '@/ui/confirm';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
@@ -33,7 +35,8 @@ import '@/styles/set-editor.css';
 import '@/styles/properties-rows.css';
 import '@/styles/export-checks.css';
 import '@/styles/platform-pick.css';
+import '@/styles/menus.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('#root element missing');
-createRoot(root).render(<StrictMode><App /></StrictMode>);
+createRoot(root).render(<StrictMode><App /><MenuHost /><ConfirmHost /></StrictMode>);

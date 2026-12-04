@@ -1,3 +1,4 @@
+import { confirmAction } from '@/ui/confirm';
 import { useState } from 'react';
 import type { ID, Project } from '@/model/types';
 import { regenerateFromMaster, removeSize } from '../sizes';
@@ -48,9 +49,11 @@ export function SizesPanel({ project, activeSizeId }: { project: Project; active
                     role="menuitem"
                     onClick={() => {
                       setMenu(null);
-                      if (window.confirm(`Replace the ${dims} layout with a fresh copy of the master? You can undo this with Ctrl/Cmd+Z.`)) {
-                        regenerateFromMaster(s.id);
-                      }
+                      void confirmAction({
+                        title: `Replace the ${dims} layout?`,
+                        message: 'It is replaced with a fresh copy of the master. You can undo this with Ctrl/Cmd+Z.',
+                        confirmLabel: 'Replace layout', danger: true,
+                      }).then((ok) => { if (ok) regenerateFromMaster(s.id); });
                     }}
                   >
                     Regenerate from master
