@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import logoUrl from '@/assets/bannr-logo.svg';
 import { PLATFORM_LABELS } from '@/model/platforms';
-import type { Project } from '@/model/types';
+import type { PlatformId, Project } from '@/model/types';
 import type { SaveStatus } from './hooks/useAutosave';
 import { useEditorStore } from './store/editorStore';
 
@@ -62,7 +62,13 @@ export function EditorHeader({ project, saveStatus, mode, onModeChange, onExit, 
           <button aria-pressed={mode === 'edit'} onClick={() => onModeChange('edit')}>Edit</button>
           <button aria-pressed={mode === 'preview'} onClick={() => onModeChange('preview')} title="Play the banner and interact with components">Preview / Interact</button>
         </div>
-        <span className="platform-badge" title="Target ad platform">{PLATFORM_LABELS[project.selectedPlatform]}</span>
+        <label className="platform-pick" title="Ad platform: sets the click code in the preview and export. Undo with Ctrl/Cmd+Z.">
+          <span className="platform-badge">{PLATFORM_LABELS[project.selectedPlatform]}</span>
+          <select aria-label="Ad platform" value={project.selectedPlatform}
+            onChange={(e) => { const id = e.target.value as PlatformId; useEditorStore.getState().update((d) => { d.selectedPlatform = id; }); }}>
+            {(Object.keys(PLATFORM_LABELS) as PlatformId[]).map((id) => <option key={id} value={id}>{PLATFORM_LABELS[id]}</option>)}
+          </select>
+        </label>
         <button className="primary small-btn header-export" onClick={onExport} title="Download ad-server-ready zips">Export</button>
       </div>
     </header>

@@ -1,0 +1,6 @@
+/* Editor header: the platform badge opens a dropdown (native select laid over it). */
+.platform-pick { position: relative; display: inline-flex; align-items: center; cursor: pointer; }
+.platform-pick .platform-badge::after { content: " \25BE"; }
+.platform-pick:hover .platform-badge { border-color: var(--amber-hover); color: var(--amber-hover); }
+.platform-pick:focus-within .platform-badge { outline: 2px solid var(--focus); outline-offset: 2px; }
+.platform-pick > select { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; font: inherit; }

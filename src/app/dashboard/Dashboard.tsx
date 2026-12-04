@@ -3,7 +3,7 @@ import logoUrl from '@/assets/bannr-logo.svg';
 import { saveQueue } from '@/editor/hooks/useAutosave';
 import { cloneProject, createProject } from '@/model/factories';
 import { PLATFORM_LABELS } from '@/model/platforms';
-import type { ID, Project } from '@/model/types';
+import type { ID, PlatformId, Project } from '@/model/types';
 import { clientRepo, projectRepo } from '@/persistence';
 import { type Client, newClient } from '@/persistence/clients';
 import { forgetRecent, recentList } from '@/persistence/recent';
@@ -11,6 +11,7 @@ import type { ProjectSummary } from '@/persistence/repository';
 import { type NewProjectInput, NewProjectDialog } from '../components/NewProjectDialog';
 import { clientNameError, groupByClient, recentProjects, sortClients } from './groups';
 
+const PLATFORM_IDS = Object.keys(PLATFORM_LABELS) as PlatformId[];
 const when = (iso: string): string => new Date(iso).toLocaleString();
 const plural = (n: number, w: string): string => `${n} ${w}${n === 1 ? '' : 's'}`;
 
@@ -84,6 +85,10 @@ export function Dashboard({ onOpen }: { onOpen: (id: ID) => void }) {
     else delete next.clientId;
     return projectRepo.save(next);
   });
+
+  // Changes the click code of every export, so it counts as an edit.
+  const changePlatform = (id: ID, platform: PlatformId) => withProject(id, (p) =>
+    p.selectedPlatform === platform ? Promise.resolve() : projectRepo.save({ ...p, selectedPlatform: platform, updatedAt: new Date().toISOString() }));
 
   const addClient = async () => {
     if (adding === null) return;
@@ -160,6 +165,13 @@ export function Dashboard({ onOpen }: { onOpen: (id: ID) => void }) {
           onChange={(e) => void moveProject(p.id, e.target.value)}>
           {sorted.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           <option value="">No client</option>
+        </select>
+      </label>
+      <label className="card-client">
+        <span>Platform</span>
+        <select aria-label={`Platform for ${p.name}`} value={p.platform}
+          onChange={(e) => void changePlatform(p.id, e.target.value as PlatformId)}>
+          {PLATFORM_IDS.map((id) => <option key={id} value={id}>{PLATFORM_LABELS[id]}</option>)}
         </select>
       </label>
       <div className="card-actions">

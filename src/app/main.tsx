@@ -32,6 +32,7 @@ import '@/styles/platforms.css';
 import '@/styles/set-editor.css';
 import '@/styles/properties-rows.css';
 import '@/styles/export-checks.css';
+import '@/styles/platform-pick.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('#root element missing');
