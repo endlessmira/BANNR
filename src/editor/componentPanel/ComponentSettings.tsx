@@ -13,7 +13,8 @@ import { emptyImageFile } from './emptyImage';
 import { useFileDrop } from '../dropFiles';
 import { componentWeightKB } from './weight';
 import { ComponentFitNotice } from './FitNotice';
-import { groupFields } from './fieldGroups';
+import { GroupedFields } from './GroupedFields';
+import { spanOf } from './fieldGroups';
 
 type Notice = (m: string | null) => void;
 type GroupField = Extract<SettingField, { type: 'group' }>;
@@ -148,10 +149,10 @@ function FieldControl({ field, value, onChange, aria, prefix, onNotice, onSelect
     }
   };
   return (
-    <>
+    <div className="cs-field" data-cs-field="" data-span={spanOf(field)}>
       {control()}
-      {field.help && field.type !== 'group' ? <p className="muted small">{field.help}</p> : null}
-    </>
+      {field.help && field.type !== 'group' ? <p className="muted small cs-help">{field.help}</p> : null}
+    </div>
   );
 }
 
@@ -202,19 +203,15 @@ function GroupEditor({ field, items, onChange, prefix, onNotice, onSelect, initi
   const edit = (i: number, key: string, v: PropValue) => onChange(items.map((it, j) => (j === i ? { ...it, [key]: v } : it)));
   const body = (it: ResolvedItem, i: number) => (
     <div className="grp-fields">
-      {groupFields(Object.entries(field.fields).filter(([, f]) => visibleField(f, it, field.fields))).map((g) => (
-        <div key={g.id} className="cs-group" data-cs-group={g.id}>
-          {g.title ? <h5 className="cs-head">{g.title}</h5> : null}
-          {g.rows.map((r) => (
-            <div key={r.id} className="cs-row" data-cs-row={r.id}>
-              {r.fields.map(([k, f]) => (
-                <FieldControl key={k} field={f} value={it[k] ?? false} aria={`${name(i)} · ${f.label}`} prefix={name(i)}
-                  onNotice={onNotice} onChange={(v) => edit(i, k, v)} />
-              ))}
-            </div>
-          ))}
-        </div>
-      ))}
+      <GroupedFields
+        entries={Object.entries(field.fields).filter(([, f]) => visibleField(f, it, field.fields))}
+        all={Object.entries(field.fields)}
+        isOn={(k) => it[k] === true}
+        renderField={([k, f]) => (
+          <FieldControl key={k} field={f} value={it[k] ?? false} aria={`${name(i)} · ${f.label}`} prefix={name(i)}
+            onNotice={onNotice} onChange={(v) => edit(i, k, v)} />
+        )}
+      />
     </div>
   );
   const lower = label.toLowerCase();
@@ -393,12 +390,11 @@ export function ComponentSettings({ el }: { el: ComponentElement }) {
         {def.presets && def.presets.length > 0 ? (
           <SelectField label="Preset" value={el.preset ?? ''} options={presets} onChange={(v) => setComponentPreset(el.id, v || null)} />
         ) : null}
-        {groupFields(Object.entries(def.settingsSchema).filter(([, f]) => visibleField(f, props, def.settingsSchema))).map((g) => (
-          <div key={g.id} className="cs-group" data-cs-group={g.id}>
-            {g.title ? <h4 className="cs-head">{g.title}</h4> : null}
-            {g.rows.map((r) => (
-              <div key={r.id} className="cs-row" data-cs-row={r.id}>
-                {r.fields.map(([k, f]) => {
+        <GroupedFields
+          entries={Object.entries(def.settingsSchema).filter(([, f]) => visibleField(f, props, def.settingsSchema))}
+          all={Object.entries(def.settingsSchema)}
+          isOn={(k) => props[k] === true}
+          renderField={([k, f]) => {
           const sp = f.type === 'group' ? f.selectProp : undefined;
           return (
             <FieldControl
@@ -413,11 +409,8 @@ export function ComponentSettings({ el }: { el: ComponentElement }) {
               initial={sp ? Number(props[sp]) - 1 : undefined}
             />
           );
-                })}
-              </div>
-            ))}
-          </div>
-        ))}
+          }}
+        />
         <button type="button" className="secondary small-btn" disabled={Object.keys(el.props).length === 0}
           onClick={() => resetComponentProps(el.id)}>
           Reset to {el.preset ? 'preset' : 'defaults'}

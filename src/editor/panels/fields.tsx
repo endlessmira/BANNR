@@ -81,15 +81,22 @@ export function Section({ title, children }: { title: string; children: ReactNod
         const head = (c.querySelector(':scope > .cs-head')?.textContent ?? '').toLowerCase();
         const all = titleHit || head.includes(q);
         hit = false;
-        for (const row of Array.from(c.querySelectorAll(':scope > .cs-row'))) {
-          let rowHit = false;
-          for (const f of Array.from(row.children)) {
+        for (const box of Array.from(c.querySelectorAll(':scope > .cs-row, :scope > .cs-switch'))) {
+          const fields = Array.from(box.querySelectorAll(
+            ':scope > [data-cs-field], :scope > .cs-switch-head > [data-cs-field], :scope > .cs-switch-body > [data-cs-field]',
+          ));
+          let boxHit = false;
+          for (const f of fields) {
             const h = all || hits(f);
             f.toggleAttribute('data-sq-hide', !h);
-            if (h) rowHit = true;
+            if (h) boxHit = true;
           }
-          row.toggleAttribute('data-sq-hide', !rowHit);
-          if (rowHit) hit = true;
+          // A match inside a switch card keeps its on/off switch visible for context.
+          if (boxHit) box.querySelector(':scope > .cs-switch-head > [data-cs-field]')?.removeAttribute('data-sq-hide');
+          const sb = box.querySelector(':scope > .cs-switch-body');
+          if (sb) sb.toggleAttribute('data-sq-hide', !Array.from(sb.children).some((x) => !x.hasAttribute('data-sq-hide')));
+          box.toggleAttribute('data-sq-hide', !boxHit);
+          if (boxHit) hit = true;
         }
       } else hit = titleHit || hits(c);
       c.toggleAttribute('data-sq-hide', !hit);

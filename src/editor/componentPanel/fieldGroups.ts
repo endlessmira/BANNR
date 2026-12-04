@@ -1,31 +1,33 @@
 import type { SettingField } from '../../components/types';
 
-/** Headed groups in the component settings panel. */
-export type GroupId = 'general' | 'appearance' | 'text' | 'position' | 'timing' | 'label' | 'behaviour' | 'items';
-/** Rows inside a group. Every row starts on a new line. */
+/** Headed sections, always in this order, so every component's settings read the same way. */
+export type SectionId = 'general' | 'items' | 'text' | 'appearance' | 'position' | 'navigation' | 'timing' | 'label' | 'interaction';
+/** Rows inside a section. Every row starts on a new line. */
 export type RowId =
-  | 'general' | 'fill' | 'stroke' | 'shadow' | 'text' | 'position' | 'timing' | 'label' | 'ripple' | 'behaviour' | 'items';
+  | 'general' | 'items' | 'text' | 'media' | 'fill' | 'stroke' | 'shadow' | 'position' | 'nav' | 'timing' | 'label' | 'interaction';
 
-const GROUP_OF: Record<RowId, GroupId> = {
-  general: 'general', fill: 'appearance', stroke: 'appearance', shadow: 'appearance', text: 'text',
-  position: 'position', timing: 'timing', label: 'label', ripple: 'behaviour', behaviour: 'behaviour', items: 'items',
+const SECTION_OF: Record<RowId, SectionId> = {
+  general: 'general', items: 'items', text: 'text', media: 'appearance', fill: 'appearance', stroke: 'appearance',
+  shadow: 'appearance', position: 'position', nav: 'navigation', timing: 'timing', label: 'label', interaction: 'interaction',
 };
-export const GROUP_TITLE: Record<GroupId, string> = {
-  general: '', appearance: 'Appearance', text: 'Text', position: 'Position', timing: 'Timing',
-  label: 'Label', behaviour: 'Behaviour', items: '',
+const ORDER: readonly SectionId[] = ['general', 'items', 'text', 'appearance', 'position', 'navigation', 'timing', 'label', 'interaction'];
+export const SECTION_TITLE: Record<SectionId, string> = {
+  general: '', items: '', text: 'Text', appearance: 'Appearance', position: 'Position',
+  navigation: 'Navigation', timing: 'Timing', label: 'Label', interaction: 'Interaction',
 };
 
-/** First match wins. Tested against the key (split into words) and the label. */
+/** First match wins. Tested against the key (split into words), the label and the unit. */
 const RULES: ReadonlyArray<readonly [RowId, RegExp]> = [
   ['shadow', /shadow/],
   ['stroke', /stroke|border|outline/],
-  ['ripple', /ripple/],
+  ['nav', /arrow|\bdots?\b|pagination|indicator|\bbullets?\b/],
   ['label', /\blabel\b|caption/],
+  ['media', /\bfit\b|product size|item scale|\bscale\b/],
   ['fill', /\bfill\b|background|\bbg\b/],
   ['position', /position|\bpos\b|drag to|movement size|offset|\bx\b|\by\b/],
-  ['timing', /duration|delay|pause|repeat|easing|speed|interval|stop after|appear after|transition|\beffect\b|\bloops?\b|\bseconds\b/],
+  ['timing', /duration|delay|pause|repeat|easing|speed|interval|stops? after|appear after|transition|\beffect\b|auto[- ]?advance|autoplay|\bloops?\b|\bseconds\b/],
+  ['interaction', /ripple|\bhint\b|\btap\b|landing|click|hover|\bhide\b|\bshow\b|backup|\bauto\b/],
   ['text', /font|\btext\b|headline|title|\bweight\b|\balign/],
-  ['behaviour', /\bhide\b|\bshow\b|backup|\bauto/],
 ];
 
 const words = (key: string): string =>
@@ -40,27 +42,84 @@ export function rowOf(key: string, f: SettingField): RowId {
   return 'general';
 }
 
-export interface FieldRow { id: RowId; fields: Array<[string, SettingField]> }
-export interface FieldGroup { id: GroupId; title: string; rows: FieldRow[] }
+/** Wide or tall settings take the whole row, so the fields side by side line up. */
+export function spanOf(f: SettingField): 'half' | 'full' {
+  if (f.type === 'color' || f.type === 'image' || f.type === 'group' || f.type === 'toggle') return 'full';
+  if (f.type === 'text' && f.multiline) return 'full';
+  return (f.help?.length ?? 0) > 70 ? 'full' : 'half';
+}
+
+type Entry = [string, SettingField];
+/** A row of fields, or a switch card: an on/off setting (first) and the settings it controls. */
+export interface FieldCluster { id: string; kind: 'row' | 'switch'; name: string; fields: Entry[] }
+export interface FieldGroup { id: SectionId; title: string; clusters: FieldCluster[] }
+
+interface Spot { id: string; kind: 'row' | 'switch'; name: string; section: SectionId }
 
 /**
- * Puts related settings together. Groups and rows keep the order in which they first appear;
- * a setting that only shows for another setting (`when`) stays with it unless its own name says otherwise.
+ * Sections in a fixed order; inside them, clusters in the order they first appear.
+ * A setting shown only when an on/off setting is on joins that setting's switch card.
+ * A setting shown for another choice stays with it unless its own name says otherwise.
  */
-export function groupFields(entries: ReadonlyArray<[string, SettingField]>): FieldGroup[] {
+export function groupFields(entries: ReadonlyArray<Entry>, all: ReadonlyArray<Entry> = entries): FieldGroup[] {
+  const byKey = new Map<string, SettingField>([...all, ...entries]);
   const own = new Map<string, RowId>();
   for (const [k, f] of entries) own.set(k, rowOf(k, f));
+  const rowAt = (k: string): RowId => own.get(k) ?? 'general';
+
+  const toggleAbove = (k: string): string | undefined => {
+    let cur = byKey.get(k)?.when?.key;
+    for (let d = 0; cur !== undefined && d < 8; d++) {
+      const f = byKey.get(cur);
+      if (!f) return undefined;
+      if (f.type === 'toggle') return cur;
+      cur = f.when?.key;
+    }
+    return undefined;
+  };
+  const above = new Map<string, string | undefined>();
+  for (const [k] of entries) above.set(k, toggleAbove(k));
+  const heads = new Set<string>();
+  // From the full list: a switch keeps its card while it is off and its settings are hidden.
+  for (const [k] of all) { const t = toggleAbove(k); if (t !== undefined) heads.add(t); }
+
+  const spots = new Map<string, Spot>();
+  const spotOf = (k: string, depth = 0): Spot => {
+    const known = spots.get(k);
+    if (known) return known;
+    const sw = above.get(k) ?? (heads.has(k) ? k : undefined);
+    let s: Spot;
+    if (sw !== undefined) {
+      s = { id: `switch:${sw}`, kind: 'switch', name: sw, section: SECTION_OF[rowAt(sw)] };
+    } else {
+      const parent = byKey.get(k)?.when?.key;
+      if (parent !== undefined && parent !== k && byKey.has(parent) && rowAt(k) === 'general' && depth < 8) {
+        s = spotOf(parent, depth + 1);
+      } else {
+        const row = rowAt(k);
+        s = { id: `row:${row}`, kind: 'row', name: row, section: SECTION_OF[row] };
+      }
+    }
+    spots.set(k, s);
+    return s;
+  };
+
   const groups: FieldGroup[] = [];
-  for (const [k, f] of entries) {
-    let row: RowId = own.get(k) ?? 'general';
-    const parent = f.when ? own.get(f.when.key) : undefined;
-    if (row === 'general' && parent) row = parent;
-    const gid = GROUP_OF[row];
-    let g = groups.find((x) => x.id === gid);
-    if (!g) { g = { id: gid, title: GROUP_TITLE[gid], rows: [] }; groups.push(g); }
-    let r = g.rows.find((x) => x.id === row);
-    if (!r) { r = { id: row, fields: [] }; g.rows.push(r); }
-    r.fields.push([k, f]);
+  for (const entry of entries) {
+    const s = spotOf(entry[0]);
+    let g = groups.find((x) => x.id === s.section);
+    if (!g) { g = { id: s.section, title: SECTION_TITLE[s.section], clusters: [] }; groups.push(g); }
+    let c = g.clusters.find((x) => x.id === s.id);
+    if (!c) { c = { id: s.id, kind: s.kind, name: s.name, fields: [] }; g.clusters.push(c); }
+    c.fields.push(entry);
   }
-  return groups;
+  // The on/off setting always heads its card.
+  for (const g of groups) {
+    for (const c of g.clusters) {
+      if (c.kind !== 'switch') continue;
+      const i = c.fields.findIndex(([k]) => k === c.name);
+      if (i > 0) { const [h] = c.fields.splice(i, 1); if (h) c.fields.unshift(h); }
+    }
+  }
+  return groups.sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
 }

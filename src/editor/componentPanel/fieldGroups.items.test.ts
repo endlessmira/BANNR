@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { SettingField } from '../../components/types';
 import { groupFields, rowOf } from './fieldGroups';
 
+type Entry = [string, SettingField];
 const F = (o: Record<string, unknown>): SettingField => o as unknown as SettingField;
 const TEXT = { key: 'kind', is: ['text'] };
 const IMAGE = { key: 'kind', is: ['image'] };
 const CUSTOM = { key: 'place', is: ['custom'] };
 
-const LAYER: Array<[string, SettingField]> = [
+const LAYER: Entry[] = [
   ['kind', F({ type: 'select', label: 'Type', default: 'image', options: [] })],
   ['image', F({ type: 'image', label: 'Image', default: '', when: IMAGE })],
   ['fit', F({ type: 'select', label: 'Image fit', default: 'cover', options: [], when: IMAGE })],
@@ -26,11 +27,12 @@ const LAYER: Array<[string, SettingField]> = [
 ];
 
 describe('groupFields for repeatable items (carousel set layer)', () => {
-  it('keeps type, text, position and timing settings together', () => {
-    const rows = groupFields(LAYER).flatMap((g) => g.rows.map((r) => [r.id, r.fields.map(([k]) => k)]));
+  it('keeps type, text, appearance, position and timing settings together', () => {
+    const rows = groupFields(LAYER).flatMap((g) => g.clusters.map((c) => [c.name, c.fields.map(([k]) => k)]));
     expect(rows).toEqual([
-      ['general', ['kind', 'image', 'fit']],
+      ['general', ['kind', 'image']],
       ['text', ['text', 'fontFamily', 'fontSize', 'fontWeight', 'color', 'align']],
+      ['media', ['fit']],
       ['position', ['place', 'x', 'w']],
       ['timing', ['effect', 'delay', 'duration']],
     ]);

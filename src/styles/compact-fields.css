@@ -1,0 +1,23 @@
+/* Compact sliders and colours (BANNR Design System): fewer lines, related parts side by side. */
+
+/* Slider: the range sits beside the track instead of on its own line. */
+.pf { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-2); align-items: center; }
+.pf > .nf, .pf > .pf-error { grid-column: 1 / -1; }
+.pf > .pf-range { grid-column: 1; }
+.pf > .pf-scale { grid-column: 2; white-space: nowrap; }
+
+/* Colour: [label][swatch][hex] and [α 100 %] on one line, the opacity track underneath. Always a full line. */
+.psec-body > .cf-wrap { grid-column: 1 / -1; }
+.cf-wrap, .panel-right .cf-wrap {
+  display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: var(--space-1) var(--space-2); align-items: center;
+}
+.cf-wrap > .cf { grid-column: 1; grid-row: 1; min-width: 0; }
+.cf-wrap > .pf { display: contents; }
+.cf-wrap > .pf > .nf { grid-column: 2; grid-row: 1; }
+.cf-wrap > .pf > .pf-range { grid-column: 1 / -1; grid-row: 2; }
+.cf-wrap > .pf > .pf-scale { display: none; }
+.cf-wrap > .pf > .pf-error { grid-column: 1 / -1; grid-row: 3; }
+
+/* Fields inside repeatable items use the same two-column rows. */
+.grp-fields .cs-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@container (max-width: 520px) { .grp-fields .cs-row { grid-template-columns: minmax(0, 1fr); } }
