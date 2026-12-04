@@ -98,6 +98,8 @@ export function EditorView({ onExit }: { onExit: () => void }) {
         (t instanceof HTMLInputElement && ['text', 'search', 'email', 'url', 'tel', 'password', 'number'].includes(t.type))
       );
     const toggle = () => changeMode(mode === 'edit' ? 'preview' : 'edit');
+    // Shift+Space: pause / play the preview from where it is (does nothing in Edit mode).
+    const togglePlay = () => { if (mode === 'preview') setPlayState((p) => (p === 'playing' ? 'paused' : 'playing')); };
     const onKey = (e: KeyboardEvent) => {
       if (e.code !== 'Space' || e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
       if (document.querySelector('.modal-backdrop')) return;
@@ -105,13 +107,16 @@ export function EditorView({ onExit }: { onExit: () => void }) {
       const a = document.activeElement;
       if (e.repeat) return;
       if (a instanceof HTMLElement && a !== document.body) a.blur();
+      if (e.shiftKey) { togglePlay(); return; }
       toggle();
     };
     window.addEventListener('keydown', onKey);
     window.addEventListener('bannr:toggle-mode', toggle);
+    window.addEventListener('bannr:toggle-play', togglePlay);
     return () => {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('bannr:toggle-mode', toggle);
+      window.removeEventListener('bannr:toggle-play', togglePlay);
     };
   }, [mode, changeMode]);
 
@@ -182,6 +187,7 @@ export function EditorView({ onExit }: { onExit: () => void }) {
               <div><kbd>Ctrl/Cmd</kbd>+<kbd>Z</kbd> undo · +<kbd>Shift</kbd> redo</div>
               <div><kbd>Del</kbd> delete · <kbd>Esc</kbd> deselect</div>
               <div><kbd>Space</kbd> Edit ⇄ Preview / Interact</div>
+              <div><kbd>Shift</kbd>+<kbd>Space</kbd> Pause / play the preview</div>
             </div>
           </details>
         </aside>

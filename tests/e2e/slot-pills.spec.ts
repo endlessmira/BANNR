@@ -58,3 +58,17 @@ test('slot pills: Alt+Arrow moves, Delete removes, and the layer stays', async (
   await expect(page.locator('.props-title')).toBeVisible();
   await expect(page.locator('.hitbox[data-selected="true"]')).toHaveCount(1);
 });
+
+test('slot pills: a clicked pill shows it is selected', async ({ page }) => {
+  const { slot, pills } = await carouselWithTwoSlides(page);
+  await slot.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  await pills.nth(0).locator('.slot-name').click();
+  await expect(pills.nth(0)).toBeFocused();
+  const look = (i: number) => pills.nth(i).evaluate(async (e) => {
+    await Promise.all(e.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => undefined)));
+    const num = e.querySelector('.slot-num');
+    return { bg: getComputedStyle(e).backgroundColor, num: num ? getComputedStyle(num).backgroundColor : '' };
+  });
+  expect(await look(0)).toEqual({ bg: 'rgb(59, 46, 23)', num: 'rgb(242, 169, 2)' });
+  expect((await look(1)).num).not.toBe('rgb(242, 169, 2)');
+});

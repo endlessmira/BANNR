@@ -13,6 +13,9 @@
 }
 .slot-pill:hover { background: var(--raised-hover); }
 .slot-pill:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* The focused pill is the one Alt+Arrow and Delete act on: show it as selected (amber number = marker). */
+.slot-pill:focus, .slot-pill:focus:hover { background: var(--selection); color: var(--ink); }
+.slot-pill:focus > .slot-num { background: var(--amber); color: var(--shell); }
 .slot-pills[data-dragging] .slot-pill { cursor: grabbing; }
 .slot-pill[data-drag] { opacity: .45; border-style: dashed; }
 .slot-pill[data-drop="before"]::before,

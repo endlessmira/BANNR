@@ -56,7 +56,7 @@ export function BannerPreview({
       else if (isTimeMessage(e.data)) playhead.set(e.data.ms);
       else if (isTrackMessage(e.data)) onTrack?.(e.data.name);
       else if (typeof e.data === 'object' && e.data !== null && (e.data as { type?: unknown }).type === 'bannr:space') {
-        window.dispatchEvent(new Event('bannr:toggle-mode'));
+        window.dispatchEvent(new Event((e.data as { shift?: unknown }).shift === true ? 'bannr:toggle-play' : 'bannr:toggle-mode'));
       }
     };
     window.addEventListener('message', onMessage);
