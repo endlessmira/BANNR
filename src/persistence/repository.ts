@@ -1,6 +1,10 @@
 import type { AssetRef, ID, PlatformId, Project } from '@/model/types';
 
-export interface ProjectSummary { id: ID; name: string; updatedAt: string; platform: PlatformId; sizes: string[] }
+export interface ProjectSummary {
+  id: ID; name: string; createdAt: string; updatedAt: string; platform: PlatformId; sizes: string[];
+  /** The client (home screen category) this project belongs to. */
+  clientId?: ID;
+}
 
 /** Storage-agnostic. The IndexedDB version can be replaced by an HTTP client for a backend. */
 export interface ProjectRepository {
@@ -20,7 +24,9 @@ export interface AssetStore {
 export const toSummary = (p: Project): ProjectSummary => ({
   id: p.id,
   name: p.name,
+  createdAt: p.createdAt,
   updatedAt: p.updatedAt,
   platform: p.selectedPlatform,
   sizes: p.sizes.map((s) => `${s.width}x${s.height}`),
+  ...(p.clientId ? { clientId: p.clientId } : {}),
 });

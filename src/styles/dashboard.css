@@ -1,0 +1,46 @@
+/* BANNR Design System: home screen with clients and recent projects. */
+.dash-top { flex-wrap: wrap; gap: var(--space-4); }
+.dash-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.dash-label { margin: 0; font: 600 11px/16px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.field-error { margin: 0; flex-basis: 100%; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--error); }
+
+/* Add client */
+.client-add {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2); margin: 0 0 var(--space-5);
+  padding: var(--space-4); border: 1px solid var(--divider); border-radius: var(--r-card); background: var(--panel);
+}
+.client-add .field { flex: 1 1 260px; }
+.client-add input, .modal .field select {
+  min-height: var(--h-standard); padding: 0 10px; border: 1px solid var(--edge); border-radius: var(--r-control);
+  background: var(--shell); color: var(--ink); font: inherit;
+}
+.client-add input[aria-invalid="true"], .modal .field input[aria-invalid="true"] { border-color: var(--error); }
+
+/* Recent */
+.dash-recent { margin-bottom: var(--space-6); }
+.recent-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-3); margin-top: var(--space-2); }
+.recent-card {
+  display: grid; gap: 2px; min-width: 0; padding: var(--space-3); text-align: left; cursor: pointer;
+  border: 1px solid var(--divider); border-radius: var(--r-card); background: var(--raised); color: var(--ink); font: inherit;
+}
+.recent-card:hover { border-color: var(--edge); background: var(--raised-hover); }
+.recent-card b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
+.recent-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--muted); }
+
+/* Client sections */
+.client-sec { margin-top: var(--space-5); padding-top: var(--space-5); border-top: 1px solid var(--divider); }
+.client-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-3); }
+.client-head h2 { margin: 0; font: 650 17px/24px var(--sans); }
+.client-sec[data-client="none"] .client-head h2 { color: var(--muted); }
+.client-head .text-input { min-width: 220px; }
+.client-count { font: 12px/16px var(--mono); color: var(--muted); }
+.client-actions { display: flex; gap: var(--space-1); margin-left: auto; }
+.client-actions .danger { margin-left: var(--space-2); }
+.client-empty { margin: 0; }
+
+/* Card: client picker */
+.card-client { display: flex; align-items: center; gap: var(--space-2); font-size: 12px; color: var(--muted); }
+.card-client select {
+  flex: 0 1 220px; min-width: 0; min-height: var(--h-compact); padding: 0 var(--space-2);
+  border: 1px solid var(--edge); border-radius: var(--r-control); background: var(--shell); color: var(--ink); font: inherit; font-size: 13px;
+}

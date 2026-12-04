@@ -15,6 +15,7 @@ const look = (l: Locator) => l.evaluate(async (e) => {
 test('every selected item has the same look: selection colour, ink text, amber marker', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: '+ New project' }).click();
+  await page.getByLabel('Client name', { exact: true }).fill('Test client');
   await page.getByLabel('Adform').check();
   const platform = await look(page.locator('.platform-option[data-selected="true"]').first());
   expect(platform).toMatchObject({ bg: SEL_BG, ink: INK });

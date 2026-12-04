@@ -3,6 +3,7 @@ import { EditorView } from '@/editor/EditorView';
 import { useEditorStore } from '@/editor/store/editorStore';
 import type { ID } from '@/model/types';
 import { projectRepo } from '@/persistence';
+import { markOpened } from '@/persistence/recent';
 import { Dashboard } from './dashboard/Dashboard';
 
 /** Routes: "#/p/<projectId>" opens the editor; anything else shows the dashboard. Survives reloads. */
@@ -27,7 +28,7 @@ export function App() {
     projectRepo.get(routeId).then(
       (p) => {
         if (cancelled) return;
-        if (p) useEditorStore.getState().load(p);
+        if (p) { useEditorStore.getState().load(p); markOpened(p.id); }
         else setMissing(true);
       },
       () => { if (!cancelled) setMissing(true); },

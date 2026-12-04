@@ -6,6 +6,7 @@ export const field = (page: Page, name: string) => page.getByRole('spinbutton', 
 export async function newProject(page: Page): Promise<void> {
   await page.goto('/');
   await page.getByRole('button', { name: '+ New project' }).click();
+  await page.getByLabel('Client name', { exact: true }).fill('Test client');
   await page.getByLabel('Adform').check();
   await page.getByRole('button', { name: 'Create project' }).click();
   await expect(page.locator('.canvas')).toBeVisible();

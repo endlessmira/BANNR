@@ -20,6 +20,8 @@ export interface Project {
   selectedPlatform: PlatformId;
   /** Landing URL, used as the clickTag fallback. May be empty: the ad server or DSP sets it later. */
   landingUrl: string;
+  /** The client (home screen category) this project belongs to. Missing = "No client". */
+  clientId?: ID;
   /** The size other sizes are generated from (multi-size workflow). */
   masterSizeId: ID | null;
   sizes: Size[];
