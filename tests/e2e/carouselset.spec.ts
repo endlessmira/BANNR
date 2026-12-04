@@ -36,7 +36,7 @@ test('carousel set: every layer runs across all slides; slides hold the content;
   await frame.locator('.bcs-next').click();
   for (const l of ['0', '1']) {
     await expect(frame.locator(`.bcs-l[data-l="${l}"] .bcs-c[data-s="1"]`)).toHaveClass(/bcs-on/);
-    await expect(frame.locator(`.bcs-l[data-l="${l}"] .bcs-c[data-s="0"]`)).toHaveClass(/bcs-out/);
+    await expect(frame.locator(`.bcs-l[data-l="${l}"] .bcs-c[data-s="0"]`)).not.toHaveClass(/bcs-on/);
   }
   await expect(page.locator('.events-log')).toContainText('slide_change');
   await expect(page.locator('.toast')).toHaveCount(0);

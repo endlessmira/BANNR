@@ -2,13 +2,15 @@ import { fontStack, px, round, rule, safeColor } from '@/renderer/css';
 import { escapeHtml, escapeText } from '@/renderer/escape';
 import { HINT_FIELD, TAP_FIELD, THREE_CSS, faceContent } from '../three';
 import { NAV_BCS, NAV_FIELDS, navCss } from '../nav';
+import { TRANSITION_JS } from '../transitions';
 import type { ComponentDefinition, ComponentRenderCtx, ResolvedItem, ResolvedProps, SettingsSchema } from '../types';
 
 /**
  * CAROUSEL SET: a multi-level carousel. Each layer (up to 4) is its own carousel track across all slides (2–6),
  * stacked on top of each other. A layer's type, look, position and transition are set once; each slide only
  * holds that layer's content (an image or a text). All layers change slide at the same moment; a layer's
- * delay offsets its own transition. The old content plays out while the new content plays in.
+ * delay offsets its own transition. Layers move with the Carousel's own transitions (transitions.ts): the old
+ * content leaves while the new one comes in, and going back reverses the motion. Only slide changes animate.
  */
 const TEXT = { key: 'kind', is: ['text'] } as const;
 const IMAGE = { key: 'kind', is: ['image'] } as const;
@@ -40,7 +42,7 @@ const LAYER: SettingsSchema = {
   y: { type: 'number', label: 'Y', default: 10, min: -50, max: 150, suffix: '%', when: CUSTOM },
   w: { type: 'number', label: 'Width', default: 100, min: 1, max: 100, suffix: '%', when: SIZED },
   h: { type: 'number', label: 'Height', default: 100, min: 1, max: 100, suffix: '%', when: SIZED },
-  effect: { type: 'select', label: 'Transition', default: 'fade', options: FX, help: 'How this layer changes from slide to slide.' },
+  effect: { type: 'select', label: 'Transition', default: 'fade', options: FX, help: 'How this layer changes from slide to slide, like the Carousel.' },
   delay: { type: 'number', label: 'Delay', default: 0, min: 0, max: 10, step: 0.1, suffix: 's' },
   duration: { type: 'number', label: 'Length', default: 0.5, min: 0.1, max: 5, step: 0.1, suffix: 's' },
 };
@@ -180,13 +182,14 @@ function output(p: ResolvedProps, ctx: ComponentRenderCtx, backup: boolean) {
 
   const html = layers.map((l, j) => {
     const [x, y, w, h] = layerBox(l).map((v) => round(v, 2));
-    const style = `left:${x}%;top:${y}%;width:${w}%;height:${h}%;z-index:${j + 1};` +
-      `--d:${round(Math.max(0, Number(l.delay)), 2)}s;--t:${round(Math.max(0.05, Number(l.duration)), 2)}s`;
+    const style = `left:${x}%;top:${y}%;width:${w}%;height:${h}%;z-index:${j + 1}`;
+    const d = round(Math.max(0, Number(l.delay) || 0), 2);
+    const t = round(Math.max(0.05, Number(l.duration) || 0.5), 2);
     const cells = slides.map((s, i) => {
       const c: ResolvedItem = itemsOf(s.content)[j] ?? {};
       return `<div class="bcs-c${i === show ? ' bcs-on' : ''}" data-s="${i}">${renderContent(l, c, ctx, asset, i * 4 + j)}</div>`;
     }).join('');
-    return `<div class="bcs-l" data-l="${j}" data-fx="${escapeHtml(String(l.effect))}" style="${escapeHtml(style)}">${cells}</div>`;
+    return `<div class="bcs-l" data-l="${j}" data-fx="${escapeHtml(String(l.effect))}" data-d="${d}" data-t="${t}" style="${escapeHtml(style)}">${cells}</div>`;
   }).join('');
 
   const nav = p.arrows === true && n > 1
@@ -203,35 +206,13 @@ function output(p: ResolvedProps, ctx: ComponentRenderCtx, backup: boolean) {
   return { html: `<div class="bcs${backup ? ' bcs-still' : ''}" data-n="${n}">${html}${nav}${dots}</div>`, css };
 }
 
-/** [effect, how new content comes in (from), how old content goes out (to)]. */
-const KEYFRAMES: ReadonlyArray<readonly [string, string, string]> = [
-  ['none', 'opacity:0', 'opacity:0'],
-  ['fade', 'opacity:0', 'opacity:0'],
-  ['slide-left', 'opacity:0;transform:translateX(40%)', 'opacity:0;transform:translateX(-40%)'],
-  ['slide-right', 'opacity:0;transform:translateX(-40%)', 'opacity:0;transform:translateX(40%)'],
-  ['slide-up', 'opacity:0;transform:translateY(40%)', 'opacity:0;transform:translateY(-40%)'],
-  ['slide-down', 'opacity:0;transform:translateY(-40%)', 'opacity:0;transform:translateY(40%)'],
-  ['zoom', 'opacity:0;transform:scale(.2)', 'opacity:0;transform:scale(1.6)'],
-  ['grow', 'opacity:0;transform:scale(.5)', 'opacity:0;transform:scale(1.5)'],
-  ['shrink', 'opacity:0;transform:scale(1.5)', 'opacity:0;transform:scale(.5)'],
-  ['blur', 'opacity:0;filter:blur(12px)', 'opacity:0;filter:blur(12px)'],
-  ['pop', 'opacity:0;transform:scale(.3)}60%{opacity:1;transform:scale(1.08)', 'opacity:0;transform:scale(.3)'],
-  ['windmill', 'opacity:0;transform:translateY(150%) rotate(-45deg) translateY(-150%)', 'opacity:0;transform:translateY(150%) rotate(45deg) translateY(-150%)'],
-  ['card', 'opacity:0;transform:translateX(60%) scale(.85)', 'opacity:0;transform:translateX(-60%) scale(.85)'],
-  ['flip', 'opacity:0;transform:perspective(600px) rotateY(90deg)', 'opacity:0;transform:perspective(600px) rotateY(-90deg)'],
-];
-
 const STYLES =
   '.bcs{position:relative;width:100%;height:100%;overflow:hidden}.bcs-l{position:absolute;overflow:hidden}' +
-  '.bcs-c{position:absolute;inset:0;opacity:0}.bcs-c.bcs-on{opacity:1;z-index:1}.bcs-anim .bcs-c.bcs-out{opacity:1;z-index:0}' +
+  '.bcs-c{position:absolute;inset:0;opacity:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}' +
+  '.bcs-c.bcs-on{opacity:1;z-index:2}' +
   '.bcs-c img{display:block;width:100%;height:100%;-webkit-user-drag:none;user-select:none}' +
   '.bcs-t{display:flex;width:100%;height:100%;line-height:1.1;overflow-wrap:break-word}' +
-  '.bcs-anim .bcs-c.bcs-on,.bcs-anim .bcs-c.bcs-out{animation-duration:var(--t);animation-delay:var(--d);animation-fill-mode:both;animation-timing-function:cubic-bezier(.22,1,.36,1)}' +
-  KEYFRAMES.map(([k, from, to]) => `@keyframes bcs-${k}{from{${from}}}@keyframes bcs-${k}-out{to{${to}}}` +
-    `.bcs-anim .bcs-l[data-fx="${k}"]>.bcs-on{animation-name:bcs-${k}}.bcs-anim .bcs-l[data-fx="${k}"]>.bcs-out{animation-name:bcs-${k}-out}`).join('') +
-  '.bcs-anim .bcs-l[data-fx="none"]>.bcs-c{animation-duration:.01s;animation-timing-function:steps(1,end)}' +
-  '.bcs-still .bcs-c{animation:none!important}.bcs-still .bcs-c.bcs-out{opacity:0}' +
-  '@media (prefers-reduced-motion:reduce){.bcs-c{animation:none!important}.bcs-c.bcs-out{opacity:0}}' +
+  '@media (prefers-reduced-motion:reduce){.bcs-c{transition:none!important}}' +
   '.bcs-nav{position:absolute;top:50%;z-index:300;width:28px;height:28px;margin-top:-14px;padding:0;border:0;border-radius:50%;' +
   'background:rgba(255,255,255,.8);color:inherit;font:700 18px/28px Arial,sans-serif;cursor:pointer}.bcs-prev{left:6px}.bcs-next{right:6px}' +
   '.bcs-dots{position:absolute;left:0;right:0;bottom:6px;z-index:300;display:flex;justify-content:center;gap:6px}' +
@@ -243,30 +224,75 @@ const RUNTIME = String.raw`bannr.define('carouselset', function (el, p) {
   if (!root) return null;
   var n = Number(root.getAttribute('data-n')) || 0;
   if (n < 1) return null;
-  var cells = root.querySelectorAll('.bcs-c'), dots = root.querySelectorAll('.bcs-dot');
+  var dots = root.querySelectorAll('.bcs-dot'), ls = root.querySelectorAll('.bcs-l'), L = [], q0;
+  for (q0 = 0; q0 < ls.length; q0++) {
+    L.push({
+      fx: ls[q0].getAttribute('data-fx') || 'fade',
+      d: Math.max(0, Number(ls[q0].getAttribute('data-d')) || 0),
+      t: Math.max(0.05, Number(ls[q0].getAttribute('data-t')) || 0.5),
+      cells: ls[q0].querySelectorAll('.bcs-c'), last: []
+    });
+  }
   var loop = !!p.loop && n > 2;
   var every = Math.max(1, Number(p.interval) || 4) * 1000;
   var stopAfter = Math.min(30, Math.max(1, Number(p.autoStop) || 15)) * 1000;
-  var cur = -1, dragging = false, started = false, idle = 0, t = 0, played = 0, dx = 0, downT = null, seen = {}, seenN = 0;
+  var pos = 0, p0 = 0, w = 1, snap = false, cur = -1, dragging = false, started = false, idle = 0, t = 0, played = 0, downT = null, seen = {}, seenN = 0;
   el.style.touchAction = 'pan-y';
-  // Every layer changes slide at the same moment: its new content plays in, its old content plays out.
-  function show(c, user) {
-    if (c === cur) return;
-    var prev = cur, i, s;
-    for (i = 0; i < cells.length; i++) { cells[i].classList.remove('bcs-on'); cells[i].classList.remove('bcs-out'); }
-    if (prev >= 0) root.classList.add('bcs-anim'); // only slide changes animate, never the first slide
-    void root.offsetWidth;
-    for (i = 0; i < cells.length; i++) {
-      s = Number(cells[i].getAttribute('data-s'));
-      if (s === c) cells[i].classList.add('bcs-on');
-      else if (s === prev) cells[i].classList.add('bcs-out');
+  var TR = ${TRANSITION_JS};
+  function r(v) { return Math.round(v * 1000) / 1000; }
+  function offset(i) { var o = i - pos; return loop ? (((o + n / 2) % n) + n) % n - n / 2 : o; }
+  // The Carousel's own transitions. The four slide directions are its "slide", reversed or turned vertical.
+  var SLIDES = { 'slide-left': 1, 'slide-right': -1, 'slide-up': 1, 'slide-down': -1 };
+  var OWN = { fade: 1, pop: 1, windmill: 1, card: 1, flip: 1 };
+  function place(fx, o) {
+    var a = Math.min(1, Math.abs(o)), op = r(Math.max(0, 1 - a)), q;
+    if (SLIDES[fx]) {
+      q = TR('slide', o * SLIDES[fx]);
+      return fx === 'slide-up' || fx === 'slide-down' ? [String(q[0]).replace('translateX(', 'translateY('), q[1], q[2]] : q;
     }
-    for (i = 0; i < dots.length; i++) { if (i === c) dots[i].classList.add('bcs-cur'); else dots[i].classList.remove('bcs-cur'); }
-    if (prev >= 0 && user) bannr.track('slide_change');
+    if (OWN[fx]) return TR(fx, o);
+    // No Carousel version: the same idea, old content out, new content in, reversed when going back.
+    if (fx === 'zoom') return ['scale(' + r(o > 0 ? 1 - 0.8 * a : 1 + 0.6 * a) + ')', op];
+    if (fx === 'grow') return ['scale(' + r(o > 0 ? 1 - 0.5 * a : 1 + 0.5 * a) + ')', op];
+    if (fx === 'shrink') return ['scale(' + r(o > 0 ? 1 + 0.5 * a : 1 - 0.5 * a) + ')', op];
+    if (fx === 'blur') return ['none', op, 0, 'blur(' + r(12 * a) + 'px)'];
+    return ['none', a < 0.5 ? 1 : 0];
+  }
+  function draw(anim) {
+    for (var j = 0; j < L.length; j++) {
+      var ly = L[j];
+      for (var i = 0; i < ly.cells.length; i++) {
+        var c = ly.cells[i], s = c.style, o = offset(Number(c.getAttribute('data-s'))), q = place(ly.fx, o);
+        var jump = ly.last[i] !== undefined && Math.abs(o - ly.last[i]) > n / 2, d = (snap ? 0 : ly.d) + 's', e = ly.t + 's ';
+        s.transition = !anim || jump || bannr.reducedMotion ? 'none'
+          : ly.fx === 'none' ? 'opacity 0s linear ' + d
+          : 'transform ' + e + (ly.fx === 'pop' ? 'cubic-bezier(.34,1.56,.64,1) ' : 'cubic-bezier(.22,1,.36,1) ') + d +
+            ',opacity ' + e + 'ease ' + d + ',filter ' + e + 'ease ' + d;
+        s.transform = q[0]; s.opacity = String(q[1]); s.filter = q[3] || '';
+        s.zIndex = ly.fx === 'card' ? String(q[2]) : Math.abs(o) < 0.5 ? '2' : '1';
+        ly.last[i] = o;
+      }
+    }
+  }
+  function idx() { return ((Math.round(pos) % n) + n) % n; }
+  function mark(c, user) {
+    for (var j = 0; j < L.length; j++) {
+      for (var i = 0; i < L[j].cells.length; i++) {
+        var cell = L[j].cells[i];
+        if (Number(cell.getAttribute('data-s')) === c) cell.classList.add('bcs-on'); else cell.classList.remove('bcs-on');
+      }
+    }
+    for (var k = 0; k < dots.length; k++) { if (k === c) dots[k].classList.add('bcs-cur'); else dots[k].classList.remove('bcs-cur'); }
+    if (cur >= 0 && user) bannr.track('slide_change');
     cur = c;
     if (!seen[c]) { seen[c] = 1; seenN++; if (seenN === n) bannr.track('carousel_complete'); }
   }
-  function go(k, user) { show(loop ? ((k % n) + n) % n : Math.max(0, Math.min(n - 1, k)), user); }
+  // Every layer changes at the same moment; each moves with its own transition, length and delay.
+  function go(k, user) {
+    pos = loop ? k : Math.max(0, Math.min(n - 1, k));
+    draw(true);
+    if (idx() !== cur) mark(idx(), user);
+  }
   function touch() { if (!started) { started = true; bannr.track('interaction_start'); } idle = 4000; t = 0; }
   var stopHint = p.hint ? bannr.hint(root, 1500) : function () {};
   var lp = bannr.loop(function (dt) {
@@ -275,29 +301,37 @@ const RUNTIME = String.raw`bannr.define('carouselset', function (el, p) {
     played += dt;
     if (played > stopAfter) { lp.stop(); return; }
     t += dt;
-    if (t >= every) { t = 0; go(!loop && cur >= n - 1 ? 0 : cur + 1, false); }
+    if (t >= every) { t = 0; go(!loop && cur >= n - 1 ? 0 : Math.round(pos) + 1, false); }
   });
   function down(e) { downT = e.target || null; }
   el.addEventListener('pointerdown', down);
-  show(0, false);
+  draw(false); // the first slide does not animate in
+  mark(0, false);
   if (p.autoAdvance && !bannr.reducedMotion && n > 1) lp.start();
   var off = bannr.gesture(el, {
     start: function () { stopHint(); },
-    move: function (g) { if (!dragging) { dragging = true; touch(); } dx = g.dx || 0; },
+    // Like the Carousel: every layer follows the finger with its own transition.
+    move: function (g) {
+      if (!dragging) { dragging = true; p0 = pos; w = el.offsetWidth || 1; touch(); }
+      pos = p0 - (g.dx || 0) / w;
+      if (!loop) pos = Math.max(-0.3, Math.min(n - 0.7, pos));
+      draw(false);
+    },
+    // Letting go snaps like the Carousel: a flick moves on, otherwise the nearest slide. No layer delays here.
     end: function (g) {
       dragging = false; touch();
-      var v = g.vx || 0, w = el.offsetWidth || 1, d = dx;
-      dx = 0;
-      if (d < -w * 0.15 || v < -0.3) go(cur + 1, true);
-      else if (d > w * 0.15 || v > 0.3) go(cur - 1, true);
+      var v = g.vx || 0;
+      snap = true;
+      go(v < -0.3 ? Math.ceil(pos) : v > 0.3 ? Math.floor(pos) : Math.round(pos), true);
+      snap = false;
     },
     tap: function () {
       var b = downT && downT.closest ? downT.closest('[data-nav],[data-i]') : null;
       if (!b) return false;
       touch();
       var nav = b.getAttribute('data-nav');
-      if (nav) go(cur + (nav === 'next' ? 1 : -1), true);
-      else go(Number(b.getAttribute('data-i')) || 0, true);
+      if (nav) go(Math.round(pos) + (nav === 'next' ? 1 : -1), true);
+      else go(Math.round(pos) + (Number(b.getAttribute('data-i')) || 0) - idx(), true);
       return true;
     }
   }, { tapToExit: p.tapToExit !== false });

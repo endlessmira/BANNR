@@ -84,6 +84,7 @@ describe('carousel set render', () => {
     expect(count(html, 'class="bcs-c')).toBe(6);
     expect(count(html, 'class="bcs-c bcs-on"')).toBe(2);
     expect(count(html, 'data-i="')).toBe(3);
+    expect(html).toContain('data-d="0" data-t="0.5"');
     expect(html).toContain('class="bcs-c bcs-on" data-s="0"');
     expect(carouselset.render(resolveProps(carouselset, { editSlide: 2 }), {}, ctx).html).toContain('class="bcs-c bcs-on" data-s="1"');
     const backup = carouselset.backupState(resolveProps(carouselset, { editSlide: 3 }), {}, ctx).html;
@@ -124,16 +125,21 @@ function cls() {
   const set = new Set<string>();
   return { set, add: (c: string) => { set.add(c); }, remove: (c: string) => { set.delete(c); } };
 }
-function setup() {
+function setup(fx = 'slide-left', delay = '0') {
   // Two layers × three slides.
-  const cells = [0, 1].flatMap(() => [0, 1, 2].map((s) => ({
-    s, classList: cls(), getAttribute: (k: string) => (k === 'data-s' ? String(s) : null),
-  })));
+  const make = () => [0, 1, 2].map((s) => ({
+    s, style: {} as Record<string, string>, classList: cls(), getAttribute: (k: string) => (k === 'data-s' ? String(s) : null),
+  }));
+  const tracks = [make(), make()];
+  const layers = tracks.map((cells) => ({
+    getAttribute: (k: string) => (k === 'data-fx' ? fx : k === 'data-d' ? delay : k === 'data-t' ? '0.5' : null),
+    querySelectorAll: (q: string) => (q === '.bcs-c' ? cells : []),
+  }));
   const dots = Array.from({ length: 3 }, () => ({ classList: cls() }));
   const root = {
     offsetWidth: 300,
     getAttribute: (k: string) => (k === 'data-n' ? '3' : null),
-    querySelectorAll: (q: string) => (q === '.bcs-c' ? cells : q === '.bcs-dot' ? dots : []),
+    querySelectorAll: (q: string) => (q === '.bcs-l' ? layers : q === '.bcs-dot' ? dots : []),
     classList: cls(),
     addEventListener: () => {},
     removeEventListener: () => {},
@@ -155,39 +161,75 @@ function setup() {
   const doc = { hidden: false, readyState: 'complete', addEventListener: () => {}, querySelectorAll: () => [el] };
   (new Function('window', 'document', 'bannr', [RUNTIME_JS, carouselset.runtime, MOUNT_JS].join('\n')) as Fn)(win, doc, bannr);
   vi.runAllTimers();
-  const all = (s: number, c: string) => cells.filter((x) => x.s === s).every((x) => x.classList.set.has(c));
-  return { el, on: (s: number) => all(s, 'bcs-on'), out: (s: number) => all(s, 'bcs-out'), anim: () => root.classList.set.has('bcs-anim'), bannr };
+  const cell = (l: number, s: number) => tracks[l]![s]!;
+  const on = (s: number) => tracks.every((t) => t[s]!.classList.set.has('bcs-on'));
+  return { el, on, cell, bannr };
 }
 const ev = (x: number, target: unknown) => ({ pointerId: 1, clientX: x, clientY: 0, target, cancelable: true, preventDefault: () => {} });
 const plain = { closest: () => null };
-const nextBtn = { closest: () => ({ getAttribute: (k: string) => (k === 'data-nav' ? 'next' : null) }) };
+const btn = (nav: string) => ({ closest: () => ({ getAttribute: (k: string) => (k === 'data-nav' ? nav : null) }) });
+const press = (el: { fire: (t: string, e: object) => void }, target: unknown) => {
+  el.fire('pointerdown', ev(10, target)); el.fire('pointerup', ev(10, target));
+};
 
 beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(0); });
 afterEach(() => { vi.useRealTimers(); });
 
 describe('carousel set runtime', () => {
-  it('starts at slide 1; a swipe moves every layer on together and plays the old content out', () => {
-    const { el, on, out, anim, bannr } = setup();
+  it('starts still on slide 1; a swipe moves every layer like the Carousel slide', () => {
+    const { el, on, cell, bannr } = setup();
     expect(el.style.touchAction).toBe('pan-y');
     expect(on(0)).toBe(true);
-    expect(anim()).toBe(false); // the first slide does not animate in
+    expect(cell(0, 0).style.transition).toBe('none');
+    expect(cell(0, 0).style.transform).toBe('translateX(0%)');
+    expect(cell(0, 1).style.transform).toBe('translateX(100%)');
     el.fire('pointerdown', ev(200, plain)); el.fire('pointermove', ev(0, plain)); el.fire('pointerup', ev(0, plain));
     expect(on(1)).toBe(true);
-    expect(out(0)).toBe(true);
-    expect(anim()).toBe(true);
     expect(on(0)).toBe(false);
+    for (const l of [0, 1]) {
+      expect(cell(l, 0).style.transform).toBe('translateX(-100%)');
+      expect(cell(l, 1).style.transform).toBe('translateX(0%)');
+      expect(cell(l, 1).style.transition).toContain('transform 0.5s');
+    }
     expect(bannr.track).toHaveBeenCalledWith('slide_change');
     expect(bannr.exit).not.toHaveBeenCalled();
   });
 
+  it('going back reverses the motion; the other slide directions are the Carousel slide turned or reversed', () => {
+    const a = setup('slide-left');
+    press(a.el, btn('prev'));
+    expect(a.on(2)).toBe(true);
+    expect(a.cell(0, 0).style.transform).toBe('translateX(100%)');
+    expect(a.cell(0, 2).style.transform).toBe('translateX(0%)');
+    expect(setup('slide-right').cell(0, 1).style.transform).toBe('translateX(-100%)');
+    expect(setup('slide-up').cell(0, 1).style.transform).toBe('translateY(100%)');
+    expect(setup('slide-down').cell(0, 1).style.transform).toBe('translateY(-100%)');
+    const z = setup('zoom').cell(0, 1).style;
+    expect([z.transform, z.opacity]).toEqual(['scale(0.2)', '0']);
+  });
+
+  it('a drag moves every layer with the finger, like the Carousel; letting go snaps without the delay', () => {
+    const { el, cell, on } = setup('slide-left', '0.3');
+    el.fire('pointerdown', ev(200, plain)); el.fire('pointermove', ev(50, plain));
+    expect(cell(0, 0).style.transition).toBe('none');
+    expect(cell(0, 0).style.transform).toBe('translateX(-50%)');
+    expect(cell(1, 1).style.transform).toBe('translateX(50%)');
+    el.fire('pointerup', ev(50, plain));
+    expect(on(1)).toBe(true);
+    expect(cell(0, 1).style.transition).toContain('0.5s cubic-bezier(.22,1,.36,1) 0s');
+    const b = setup('slide-left', '0.3');
+    press(b.el, btn('next'));
+    expect(b.cell(0, 1).style.transition).toContain('0.5s cubic-bezier(.22,1,.36,1) 0.3s');
+  });
+
   it('arrows change slides, completion is reported once all are seen, a tap elsewhere exits', () => {
     const { el, on, bannr } = setup();
-    el.fire('pointerdown', ev(10, nextBtn)); el.fire('pointerup', ev(10, nextBtn));
-    el.fire('pointerdown', ev(10, nextBtn)); el.fire('pointerup', ev(10, nextBtn));
+    press(el, btn('next'));
+    press(el, btn('next'));
     expect(on(2)).toBe(true);
     expect(bannr.track).toHaveBeenCalledWith('carousel_complete');
     expect(bannr.exit).not.toHaveBeenCalled();
-    el.fire('pointerdown', ev(10, plain)); el.fire('pointerup', ev(10, plain));
+    press(el, plain);
     expect(bannr.exit).toHaveBeenCalledTimes(1);
   });
 });

@@ -22,7 +22,7 @@ describe('carousel transitions', () => {
     expect(transitionAt('slide', -1)).toEqual(['translateX(-100%)', 1, 1]);
   });
 
-  it('Carousel: Transition for one-slide styles; Carousel Set: one transition per layer, on every slide', () => {
+  it('Carousel: Transition for one-slide styles; Carousel Set: every layer moves with the same transitions', () => {
     expect(resolveProps(carousel, {}).transition).toBe('slide');
     expect(placeUnit('classic', 0.5, 150, 'fade').op).toBe(0.5);
     expect(placeUnit('double', 0.5, 150, 'fade').t).toBe('translateX(50%)');
@@ -30,9 +30,6 @@ describe('carousel transitions', () => {
     const html = carouselset.render(p, {}, ctx).html;
     expect(html).toContain('data-fx="flip"');
     expect(html.split('class="bcs-c').length - 1).toBe(3);
-    expect(carouselset.styles).toContain('@keyframes bcs-flip{');
-    expect(carouselset.styles).toContain('@keyframes bcs-flip-out{');
-    expect(carouselset.styles).toContain('.bcs-anim .bcs-l[data-fx="flip"]>.bcs-on{animation-name:bcs-flip}');
-    expect(carouselset.styles).not.toContain('}.bcs-l[data-fx="flip"]>.bcs-on');
+    expect(carouselset.runtime).toContain(TRANSITION_JS);
   });
 });
