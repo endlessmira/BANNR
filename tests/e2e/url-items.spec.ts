@@ -32,9 +32,9 @@ test('repeatable items: tabs, Remove last and separated, fields grouped by meani
   const rem = (await page.getByRole('button', { name: 'Remove Slide 1', exact: true }).boundingBox())!;
   expect(rem.x).toBeGreaterThan(dup.x + dup.width);
 
-  const delay = page.getByRole('spinbutton', { name: 'Slide 1 · Layer 1 · Delay', exact: true });
+  const delay = page.getByRole('spinbutton', { name: 'Layer 1 · Delay', exact: true });
   const timing = page.locator('[data-cs-row="timing"]', { has: delay });
   await expect(timing).toHaveCount(1);
-  await expect(timing.getByLabel('Slide 1 · Layer 1 · Transition', { exact: true })).toBeVisible();
-  await expect(timing.getByRole('spinbutton', { name: 'Slide 1 · Layer 1 · Length', exact: true })).toBeVisible();
+  await expect(timing.getByLabel('Layer 1 · Transition', { exact: true })).toBeVisible();
+  await expect(timing.getByRole('spinbutton', { name: 'Layer 1 · Length', exact: true })).toBeVisible();
 });

@@ -53,6 +53,8 @@ export function compactGroups(groups: readonly FieldGroup[]): FieldGroup[] {
       out[out.length - 1] = { ...prev, clusters: [...prev.clusters.slice(0, -1), { ...last, fields: [...last.fields, ...only.fields] }] };
     } else out.push(g);
   }
+  // A single section inside an item needs no heading.
+  if (out.length === 1 && out[0]) out[0] = { ...out[0], title: '' };
   return out;
 }
 

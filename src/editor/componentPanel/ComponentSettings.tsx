@@ -34,7 +34,8 @@ export function visibleField(
   if (f.hidden || (f.when && !f.when.is.includes(String(item[f.when.key])))) return false;
   // Chained conditions: a field also hides when the field it depends on is hidden.
   const parent = f.when && schema ? schema[f.when.key] : undefined;
-  return !parent || depth > 8 || visibleField(parent, item, schema, depth + 1);
+  // A hidden setting (set by the editor or the component itself) does not hide the settings that depend on it.
+  return !parent || parent.hidden === true || depth > 8 || visibleField(parent, item, schema, depth + 1);
 }
 
 function ImageControl(
@@ -264,21 +265,21 @@ function GroupEditor({ field, items, onChange, prefix, onNotice, onSelect, initi
         <details key={i} className="grp-item" open>
           <summary>
             {label} {i + 1}
-            {it.kind === 'text' ? ` · Text "${String(it.text ?? '').slice(0, 18)}"` : it.kind === 'image' ? ' · Image' : ''}
+            {it.kind === 'text' ? (typeof it.text === 'string' ? ` · Text "${String(it.text).slice(0, 18)}"` : ' · Text') : it.kind === 'image' ? ' · Image' : ''}
           </summary>
           <div className="grp-item-body">
-            <div className="grp-actions">
+            {!field.fixed && (<div className="grp-actions">
               <button type="button" className="mini" aria-label={`Move ${name(i)} up`} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
               <button type="button" className="mini" aria-label={`Move ${name(i)} down`} disabled={i >= items.length - 1}
                 onClick={() => move(i, 1)}>↓</button>
               <button type="button" className="mini grp-remove" aria-label={`Remove ${name(i)}`} disabled={items.length <= field.min}
                 onClick={() => remove(i)}>×</button>
-            </div>
+            </div>)}
             {body(it, i)}
           </div>
         </details>
       ))}
-      {items.length < field.max && (
+      {!field.fixed && items.length < field.max && (
         <button type="button" className="secondary small-btn" onClick={add}>+ Add {lower}</button>
       )}
     </div>
@@ -501,8 +502,13 @@ export function ComponentSettings({ el }: { el: ComponentElement }) {
         {def.presets && def.presets.length > 0 && !def.hidePresetPicker ? (
           <SelectField label="Preset" value={presetValue} options={presets} onChange={(v) => setComponentPreset(el.id, v || null)} />
         ) : null}
+        {def.editor === 'layered-slides' ? (
+          <LayeredSlidesEditor el={el} layers={props.layers} slides={props.slides} editSlide={props.editSlide}
+            schema={def.settingsSchema} onNotice={setNotice} />
+        ) : null}
         <GroupedFields
-          entries={Object.entries(def.settingsSchema).filter(([k, f]) => k !== ps && visibleField(f, props, def.settingsSchema))}
+          entries={Object.entries(def.settingsSchema).filter(([k, f]) => k !== ps && !(def.editor === 'layered-slides' && (k === 'layers' || k === 'slides'))
+            && visibleField(f, props, def.settingsSchema))}
           all={Object.entries(def.settingsSchema)}
           isOn={(k) => props[k] === true}
           renderField={([k, f]) => {
@@ -536,5 +542,178 @@ export function ComponentSettings({ el }: { el: ComponentElement }) {
         </Section>
       )}
     </EmptySize.Provider>
+  );
+}
+
+/* ── Carousel Set editor: slide tabs on top; each slide lists every layer as a card with this slide's
+   image or text, then the layer's settings. Layer settings are shared: changing them on any slide changes
+   that layer on every slide. Adding, removing or moving a layer does it on every slide. ── */
+interface LayeredProps {
+  el: ComponentElement;
+  layers: unknown;
+  slides: unknown;
+  editSlide: unknown;
+  schema: Readonly<Record<string, SettingField>>;
+  onNotice: Notice;
+}
+
+const asItems = (v: unknown): ResolvedItem[] => (Array.isArray(v) ? (v as ResolvedItem[]) : []);
+const cloneItem = (v: ResolvedItem): ResolvedItem => JSON.parse(JSON.stringify(v)) as ResolvedItem;
+
+function newLayerId(taken: ReadonlySet<string>): string {
+  for (let n = 0; ; n++) {
+    const id = `L${Date.now().toString(36)}${n.toString(36)}`;
+    if (!taken.has(id)) return id;
+  }
+}
+
+function LayeredSlidesEditor({ el, layers: rawLayers, slides: rawSlides, editSlide, schema, onNotice }: LayeredProps) {
+  const lf = schema.layers;
+  const sf = schema.slides;
+  const cf = sf && sf.type === 'group' ? sf.fields.content : undefined;
+  if (!lf || lf.type !== 'group' || !sf || sf.type !== 'group' || !cf || cf.type !== 'group') return null;
+  const layers = asItems(rawLayers);
+  const slides = asItems(rawSlides);
+  const n = slides.length;
+  const cur = Math.min(Math.max(0, Math.round(Number(editSlide)) - 1), Math.max(0, n - 1));
+  const contentAt = (i: number): ResolvedItem[] => asItems(slides[i]?.content);
+
+  const put = (key: string, v: unknown) => setComponentProp(el.id, key, v as ComponentPropValue);
+  const pick = (i: number) => put('editSlide', i + 1);
+  const setSlides = (next: ResolvedItem[]) => put('slides', next);
+  const setLayers = (next: ResolvedItem[]) => put('layers', next);
+
+  const addSlide = () => {
+    if (n >= sf.max) return;
+    setSlides([...slides, { content: [] } as unknown as ResolvedItem]);
+    pick(n);
+  };
+  const duplicateSlide = (i: number) => {
+    const s = slides[i];
+    if (!s || n >= sf.max) return;
+    const next = [...slides];
+    next.splice(i + 1, 0, cloneItem(s));
+    setSlides(next);
+    pick(i + 1);
+  };
+  const removeSlide = (i: number) => {
+    if (n <= sf.min) return;
+    setSlides(slides.filter((_, j) => j !== i));
+    pick(Math.max(0, i - 1));
+  };
+  const moveSlide = (i: number, by: number) => {
+    const j = i + by;
+    if (j < 0 || j >= n) return;
+    const next = [...slides];
+    const [x] = next.splice(i, 1);
+    if (x) next.splice(j, 0, x);
+    setSlides(next);
+    pick(j);
+  };
+
+  const addLayer = () => {
+    if (layers.length >= lf.max) return;
+    const taken = new Set<string>();
+    for (const l of layers) taken.add(String(l.lid ?? ''));
+    for (const s of [...slides, ...asItems(el.props.slides)]) for (const c of asItems(s.content)) taken.add(String(c.lid ?? ''));
+    setLayers([...layers, { lid: newLayerId(taken) }]);
+  };
+  const removeLayer = (j: number) => {
+    if (layers.length <= lf.min) return;
+    setLayers(layers.filter((_, k) => k !== j));
+  };
+  const moveLayer = (j: number, by: number) => {
+    const k = j + by;
+    if (k < 0 || k >= layers.length) return;
+    const next = [...layers];
+    const [x] = next.splice(j, 1);
+    if (x) next.splice(k, 0, x);
+    setLayers(next);
+  };
+  const editLayer = (j: number, k: string, v: PropValue) =>
+    setLayers(layers.map((l, x) => (x === j ? { ...l, [k]: v } : l)));
+  const editContent = (i: number, j: number, k: string, v: PropValue) =>
+    setSlides(slides.map((s, x) => (x === i
+      ? ({ ...s, content: contentAt(i).map((c, y) => (y === j ? { ...c, [k]: v } : c)) } as unknown as ResolvedItem)
+      : s)));
+
+  const card = (l: ResolvedItem, j: number) => {
+    const name = `Layer ${j + 1}`;
+    const c: ResolvedItem = contentAt(cur)[j] ?? {};
+    const contentEntries = Object.entries(cf.fields).filter(([, f]) => visibleField(f, c, cf.fields));
+    const layerEntries = Object.entries(lf.fields).filter(([, f]) => visibleField(f, l, lf.fields));
+    return (
+      <details key={String(l.lid ?? j)} className="grp-item set-layer" data-layer={j} open>
+        <summary>{name} · {l.kind === 'text' ? 'Text' : 'Image'}</summary>
+        <div className="grp-item-body">
+          <div className="grp-actions">
+            <button type="button" className="mini" aria-label={`Move ${name} up`} disabled={j === 0} onClick={() => moveLayer(j, -1)}>↑</button>
+            <button type="button" className="mini" aria-label={`Move ${name} down`} disabled={j >= layers.length - 1}
+              onClick={() => moveLayer(j, 1)}>↓</button>
+            <button type="button" className="mini grp-remove" aria-label={`Remove ${name}`} disabled={layers.length <= lf.min}
+              onClick={() => removeLayer(j)}>×</button>
+          </div>
+          <div className="grp-fields">
+            <div className="cs-group set-content" data-cs-group="content">
+              <div className="cs-row" data-cs-row="content">
+                {contentEntries.map(([k, f]) => (
+                  <FieldControl key={k} field={f} value={c[k] ?? ''} aria={`Slide ${cur + 1} · ${name} · ${f.label}`}
+                    prefix={`Slide ${cur + 1} · ${name}`} onNotice={onNotice} onChange={(v) => editContent(cur, j, k, v)} />
+                ))}
+              </div>
+            </div>
+            <GroupedFields
+              entries={layerEntries}
+              all={Object.entries(lf.fields)}
+              compact
+              isOn={(k) => l[k] === true}
+              renderField={([k, f]) => (
+                <FieldControl key={k} field={f} value={l[k] ?? false} aria={`${name} · ${f.label}`} prefix={name}
+                  onNotice={onNotice} onChange={(v) => editLayer(j, k, v)} />
+              )}
+            />
+          </div>
+        </div>
+      </details>
+    );
+  };
+
+  return (
+    <div className="grp set-editor" data-set-editor="">
+      <div className="grp-tabs" role="tablist" aria-label="Slides">
+        {slides.map((_, i) => (
+          <button key={i} type="button" role="tab" aria-selected={i === cur} className="grp-tab" onClick={() => pick(i)}>
+            Slide {i + 1}
+          </button>
+        ))}
+        {n < sf.max && (
+          <button type="button" className="secondary small-btn" aria-label="Add slide" title="Add slide" onClick={addSlide}>+ Add slide</button>
+        )}
+      </div>
+      {n > 0 && (
+        <div className="grp-body">
+          <div className="grp-actions">
+            <button type="button" className="mini" aria-label={`Move Slide ${cur + 1} left`} disabled={cur === 0}
+              onClick={() => moveSlide(cur, -1)}>←</button>
+            <button type="button" className="mini" aria-label={`Move Slide ${cur + 1} right`} disabled={cur >= n - 1}
+              onClick={() => moveSlide(cur, 1)}>→</button>
+            <button type="button" className="mini" aria-label={`Duplicate Slide ${cur + 1}`} disabled={n >= sf.max}
+              onClick={() => duplicateSlide(cur)}>Duplicate</button>
+            <button type="button" className="mini grp-remove" aria-label={`Remove Slide ${cur + 1}`} disabled={n <= sf.min}
+              onClick={() => removeSlide(cur)}>Remove</button>
+          </div>
+          <div className="set-layers">
+            <span className="grp-label">Layers</span>
+            <p className="muted small set-note">
+              Each layer runs across every slide. Its settings apply on all slides; the image or text is for Slide {cur + 1}.
+            </p>
+            {layers.map((l, j) => card(l, j))}
+            {layers.length < lf.max && (
+              <button type="button" className="secondary small-btn" onClick={addLayer}>+ Add layer</button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

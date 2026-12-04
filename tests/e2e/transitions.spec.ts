@@ -17,11 +17,11 @@ test('carousel: Transition is chosen in Properties; the next slide follows it', 
   await expect(page.getByLabel('Transition', { exact: true })).toHaveCount(0);
 });
 
-test('carousel set: transitions between slides and for every layer', async ({ page }) => {
+test('carousel set: every layer has its own transition, used on all slides', async ({ page }) => {
   await newProject(page);
   await add(page, 'Carousel Set');
-  await page.getByLabel('Between slides', { exact: true }).selectOption('windmill');
-  await expect(page.locator('.canvas-render .bcs')).toHaveAttribute('data-tr', 'windmill');
-  await page.getByLabel('Slide 1 · Layer 1 · Transition', { exact: true }).selectOption('flip');
-  await expect(page.locator('.canvas-render [data-s="0"] [data-fx="flip"]')).toHaveCount(1);
+  await expect(page.getByRole('combobox', { name: 'Between slides', exact: true })).toHaveCount(0);
+  await page.getByLabel('Layer 1 · Transition', { exact: true }).selectOption('flip');
+  await expect(page.locator('.canvas-render .bcs-l[data-fx="flip"]')).toHaveCount(1);
+  await expect(page.locator('.canvas-render .bcs-l[data-fx="flip"] .bcs-c')).toHaveCount(3);
 });

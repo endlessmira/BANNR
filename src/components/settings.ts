@@ -67,7 +67,7 @@ export function presetProps(def: ComponentDefinition, presetId?: string): Readon
 
 /** Defaults, then the preset, then the layer's own props, each value validated against the schema. */
 export function resolveProps(def: ComponentDefinition, raw: ComponentElement['props'], presetId?: string): ResolvedProps {
-  const merged: Record<string, unknown> = { ...presetProps(def, presetId), ...raw };
+  const merged: Record<string, unknown> = { ...presetProps(def, presetId), ...(def.upgradeProps ? def.upgradeProps(raw) : raw) };
   const out: ResolvedProps = {};
   for (const [k, f] of Object.entries(def.settingsSchema)) out[k] = coerce(f, has(merged, k) ? merged[k] : f.default);
   return out;

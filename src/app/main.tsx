@@ -29,6 +29,7 @@ import '@/styles/selected.css';
 import '@/styles/field-widths.css';
 import '@/styles/dashboard.css';
 import '@/styles/platforms.css';
+import '@/styles/set-editor.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('#root element missing');

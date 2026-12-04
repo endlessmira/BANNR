@@ -8,12 +8,12 @@ test('carousel set layer: short labels, actions in the header, Image fit beside 
   await page.getByTitle('Add a component', { exact: true }).click();
   await page.locator('.comp-panel').getByRole('button', { name: 'Carousel Set', exact: true }).click();
 
-  const type = page.getByLabel('Slide 1 · Layer 1 · Type', { exact: true });
+  const type = page.getByLabel('Layer 1 · Type', { exact: true });
   await expect(type).toBeVisible();
   await expect(page.locator('label.sf', { has: type }).locator(':scope > span')).toHaveText('Type');
   await expect(type).toHaveCSS('height', '32px');
 
-  const fit = page.getByLabel('Slide 1 · Layer 1 · Image fit', { exact: true });
+  const fit = page.getByLabel('Layer 1 · Image fit', { exact: true });
   const t = (await type.boundingBox())!;
   const f = (await fit.boundingBox())!;
   expect(Math.abs(t.y - f.y)).toBeLessThan(6);
@@ -21,11 +21,11 @@ test('carousel set layer: short labels, actions in the header, Image fit beside 
 
   const card = page.locator('.grp-item').first();
   const head = (await card.locator(':scope > summary').boundingBox())!;
-  const remove = (await card.getByRole('button', { name: 'Remove Slide 1 · Layer 1', exact: true }).boundingBox())!;
+  const remove = (await card.getByRole('button', { name: 'Remove Layer 1', exact: true }).boundingBox())!;
   const mid = (b: { y: number; height: number }) => b.y + b.height / 2;
   expect(Math.abs(mid(remove) - mid(head))).toBeLessThanOrEqual(2);
-  const up = (await card.getByRole('button', { name: 'Move Slide 1 · Layer 1 up', exact: true }).boundingBox())!;
+  const up = (await card.getByRole('button', { name: 'Move Layer 1 up', exact: true }).boundingBox())!;
   expect(Math.abs(mid(up) - mid(head))).toBeLessThanOrEqual(2);
 
-  await expect(card.locator('.img-ctl .slot-head b')).toHaveText('Image');
+  await expect(page.locator('.grp-body .img-ctl .slot-head b').first()).toHaveText('Image');
 });

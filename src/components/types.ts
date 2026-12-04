@@ -38,6 +38,8 @@ export type SettingField =
       default: readonly ResolvedItem[];
       /** Selecting an item in the editor writes its number (1-based) to this setting. */
       selectProp?: string;
+      /** Items follow other settings: no add, remove or move in the editor. */
+      fixed?: boolean;
     });
 
 export interface SettingsSchema { readonly [key: string]: SettingField }
@@ -85,6 +87,10 @@ export interface ComponentDefinition {
   /** The setting the Preset picker replaces (e.g. 'style'): not shown in the settings, and the picker
    *  shows the preset that matches its current value. Fields that depend on it keep working. */
   presetSetting?: string;
+  /** Brings stored props up to date (old shapes, linked settings). Runs on every read; must be safe to run twice. */
+  upgradeProps?(raw: Readonly<Record<string, unknown>>): Record<string, unknown>;
+  /** A custom settings editor for some of the settings ('layered-slides': Carousel Set layers and slides). */
+  editor?: 'layered-slides';
   defaultSize: { width: number; height: number };
   minSize: { width: number; height: number };
   recommendedSizes: readonly string[];

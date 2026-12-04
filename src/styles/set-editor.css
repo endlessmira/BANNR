@@ -1,0 +1,6 @@
+/* Carousel Set editor: slide tabs on top; one card per layer, this slide's content first. */
+.set-layers { display: grid; gap: var(--space-2); min-width: 0; }
+.set-note { margin: 0; }
+.set-content .cs-row { grid-template-columns: minmax(0, 1fr); }
+.set-content + .cs-group { padding-top: var(--space-2); border-top: 1px dashed var(--divider); }
+.set-layers > .secondary { justify-self: start; }
