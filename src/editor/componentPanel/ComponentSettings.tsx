@@ -476,7 +476,17 @@ export function ComponentSettings({ el }: { el: ComponentElement }) {
   }
   const props = resolveProps(def, el.props, el.preset);
   const missing = missingSlots(def, el.slots);
-  const presets: Opt<string> = [['', 'None'], ...(def.presets ?? []).map((p) => [p.id, p.label] as const)];
+  const ps = def.presetSetting;
+  const presetOpts: Opt<string> = (def.presets ?? []).map((p) => [p.id, p.label] as const);
+  const presets: Opt<string> = ps ? presetOpts : [['', 'None'], ...presetOpts];
+  // With a presetSetting, the picker shows the preset that matches what the layer really uses.
+  const presetValue = ((): string => {
+    if (!ps) return el.preset ?? '';
+    const cur = String(props[ps]);
+    const own = def.presets?.find((p) => p.id === el.preset);
+    if (own && String(own.props[ps] ?? cur) === cur) return own.id;
+    return def.presets?.find((p) => String(p.props[ps]) === cur)?.id ?? def.presets?.[0]?.id ?? '';
+  })();
 
   return (
     <EmptySize.Provider value={{ width: el.width, height: el.height }}>
@@ -488,11 +498,11 @@ export function ComponentSettings({ el }: { el: ComponentElement }) {
         <button type="button" className="secondary small-btn" title="Make this layer exactly the size of the banner" onClick={() => fitToBanner(el.id)}>Fit to banner</button>
         {def.notice ? <p className="anim-warn" role="note">{def.notice}</p> : null}
         <ComponentFitNotice el={el} />
-        {def.presets && def.presets.length > 0 ? (
-          <SelectField label="Preset" value={el.preset ?? ''} options={presets} onChange={(v) => setComponentPreset(el.id, v || null)} />
+        {def.presets && def.presets.length > 0 && !def.hidePresetPicker ? (
+          <SelectField label="Preset" value={presetValue} options={presets} onChange={(v) => setComponentPreset(el.id, v || null)} />
         ) : null}
         <GroupedFields
-          entries={Object.entries(def.settingsSchema).filter(([, f]) => visibleField(f, props, def.settingsSchema))}
+          entries={Object.entries(def.settingsSchema).filter(([k, f]) => k !== ps && visibleField(f, props, def.settingsSchema))}
           all={Object.entries(def.settingsSchema)}
           isOn={(k) => props[k] === true}
           renderField={([k, f]) => {

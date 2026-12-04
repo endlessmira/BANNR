@@ -235,6 +235,7 @@ export const carousel: ComponentDefinition = {
     { id: 'deck', label: 'Card Deck', description: 'Products as a stacked deck of cards.', props: { style: 'deck', itemScale: 75, arrows: false } },
     { id: 'cubeflow', label: 'Cube Flow', description: 'Two products per slide; slides turn like a cube.', props: { style: 'cubeflow', itemScale: 90 } },
   ],
+  presetSetting: 'style',
   defaultSize: { width: 300, height: 250 },
   minSize: { width: 120, height: 90 },
   recommendedSizes: ['480x480', '300x250', '300x600', '970x250'],

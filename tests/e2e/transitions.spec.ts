@@ -13,7 +13,7 @@ test('carousel: Transition is chosen in Properties; the next slide follows it', 
   await expect(tr).toHaveValue('slide');
   await tr.selectOption('fade');
   await expect(page.locator('.canvas-render .bcc-i').nth(1)).toHaveCSS('opacity', '0');
-  await page.getByLabel('Style', { exact: true }).selectOption('double');
+  await page.getByLabel('Preset', { exact: true }).selectOption('double');
   await expect(page.getByLabel('Transition', { exact: true })).toHaveCount(0);
 });
 

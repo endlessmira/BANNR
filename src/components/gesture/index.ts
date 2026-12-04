@@ -122,7 +122,7 @@ const LABEL = { key: 'showLabel', is: ['true'] } as const;
 
 const SCHEMA: SettingsSchema = {
   gesture: {
-    type: 'select', label: 'Gesture', default: 'swipe-h',
+    type: 'select', label: 'Preset', default: 'swipe-h',
     options: [
       ['tap', 'Tap'], ['doubletap', 'Double tap'], ['swipe-h', 'Swipe left and right'], ['swipe-v', 'Swipe up and down'],
       ['swipe-left', 'Swipe left ←'], ['swipe-right', 'Swipe right →'], ['swipe-up', 'Swipe up ↑'], ['swipe-down', 'Swipe down ↓'],
@@ -264,6 +264,7 @@ export const gesture: ComponentDefinition = {
     },
   ],
   hidePresetCards: true,
+  hidePresetPicker: true,
   defaultSize: { width: 300, height: 250 },
   minSize: { width: 40, height: 40 },
   recommendedSizes: ['480x480', '300x250', '300x300', '300x600', '480x300', '320x480', '970x250'],

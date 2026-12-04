@@ -80,6 +80,11 @@ export interface ComponentDefinition {
   presets?: readonly ComponentPreset[];
   /** Show only one card in the Components panel; the presets stay in the settings. */
   hidePresetCards?: boolean;
+  /** Hide the Preset picker in the settings. Presets still apply to layers that already use one. */
+  hidePresetPicker?: boolean;
+  /** The setting the Preset picker replaces (e.g. 'style'): not shown in the settings, and the picker
+   *  shows the preset that matches its current value. Fields that depend on it keep working. */
+  presetSetting?: string;
   defaultSize: { width: number; height: number };
   minSize: { width: number; height: number };
   recommendedSizes: readonly string[];
