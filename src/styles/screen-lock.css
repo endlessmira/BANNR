@@ -1,0 +1,12 @@
+/* The editor is one fixed screen: the page never scrolls, only the panels do.
+   The home screen (no .editor) scrolls as usual. */
+html:has(.editor), body:has(.editor) {
+  height: 100%;
+  overflow-y: hidden;
+  overflow-x: auto; /* narrower than the editor's 1280 px minimum: sideways only */
+  overscroll-behavior: none;
+}
+.editor .panel { overscroll-behavior: contain; }
+
+/* Hidden helpers (e.g. .slot-live) stay inside their box instead of growing the page. */
+.slot { position: relative; }

@@ -44,7 +44,7 @@ function output(p: ResolvedProps, slots: ResolvedSlots, ctx: ComponentRenderCtx)
   const cs = round((m * Number(p.centerSize)) / 100);
   const items: string[] = [];
   for (let i = 0; i < n; i++) {
-    items.push(`<div class="bco-i" style="${placeItem(i, n, 0, R, tiltDeg)}">${faceContent(imgs[i], String(p.fit), i, String(i + 1))}</div>`);
+    items.push(`<div class="bco-i" data-link="${i}" style="${placeItem(i, n, 0, R, tiltDeg)}">${faceContent(imgs[i], String(p.fit), i, String(i + 1))}</div>`);
   }
   const center = cs > 0 ? `<div class="bco-c">${faceContent(slots.center?.[0], 'contain', 0, 'LOGO')}</div>` : '';
   const css = [
@@ -119,9 +119,11 @@ export const orbit: ComponentDefinition = {
   recommendedSizes: ['480x480', '300x250', '300x600', '970x250'],
   settingsSchema: SCHEMA,
   slots: [
-    { name: 'items', label: 'Products', kind: 'image', required: true, min: 3, max: 8 },
+    { name: 'items', label: 'Products', kind: 'image', required: true, min: 3, max: 8, linkable: true },
     { name: 'center', label: 'Centre (e.g. logo)', kind: 'image', max: 1 },
   ],
+  linkItem: 'Product',
+  itemUrls: (_p, slots) => (slots.items ?? []).filter((v) => v.kind === 'image').slice(0, 8).map((v) => v.url ?? ''),
   capturesPointer: true,
   emits: ['interaction_start', 'spin'],
   weightBudgetKB: 6,

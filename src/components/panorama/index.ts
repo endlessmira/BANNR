@@ -39,11 +39,11 @@ function output(p: ResolvedProps, slots: ResolvedSlots, ctx: ComponentRenderCtx)
   let items: string;
   let startX = 0;
   if (imgs.length === 1 && first && first.kind === 'image') {
-    items = `<img class="bpn-wide" src="${escapeHtml(first.src)}" alt="" draggable="false">`;
+    items = `<img class="bpn-wide" data-link="0" src="${escapeHtml(first.src)}" alt="" draggable="false">`;
   } else {
     const n = imgs.length > 1 ? imgs.length : 5;
     items = Array.from({ length: n }, (_, i) =>
-      `<div class="bpn-i" data-p="${i}" style="width:${w}px">${faceContent(imgs[i], String(p.fit), i, String(i + 1))}</div>`).join('');
+      `<div class="bpn-i" data-p="${i}" data-link="${i}" style="width:${w}px">${faceContent(imgs[i], String(p.fit), i, String(i + 1))}</div>`).join('');
     if (p.startAt === 'center') startX = round(Math.min(0, (ctx.width - (n * w + (n - 1) * gap)) / 2));
   }
   const fade = p.edgeFade === true ? '<div class="bpn-fade bpn-fl"></div><div class="bpn-fade bpn-fr"></div>' : '';
@@ -150,7 +150,9 @@ export const panorama: ComponentDefinition = {
   minSize: { width: 120, height: 60 },
   recommendedSizes: ['970x250', '480x300', '300x250', '480x480'],
   settingsSchema: SCHEMA,
-  slots: [{ name: 'images', label: 'Images (one wide image, or several products)', kind: 'image', required: true, min: 1, max: 8 }],
+  slots: [{ name: 'images', label: 'Images (one wide image, or several products)', kind: 'image', required: true, min: 1, max: 8, linkable: true }],
+  linkItem: 'Image',
+  itemUrls: (_p, slots) => (slots.images ?? []).filter((v) => v.kind === 'image').slice(0, 8).map((v) => v.url ?? ''),
   capturesPointer: true,
   emits: ['interaction_start', 'panorama_end'],
   weightBudgetKB: 8,

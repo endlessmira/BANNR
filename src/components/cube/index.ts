@@ -57,7 +57,7 @@ function output(p: ResolvedProps, slots: ResolvedSlots, ctx: ComponentRenderCtx,
       css.push(rule(`${ctx.sel} .bc3-f:nth-child(${i + 1})`, {
         transform: g.v ? `rotateX(${-i * 90}deg) translateZ(${g.d}px)` : `rotateY(${i * 90}deg) translateZ(${g.d}px)`,
       }));
-      fs.push(`<div class="bc3-f">${faceContent(faces[i], fit, i, String(i + 1))}</div>`);
+      fs.push(`<div class="bc3-f" data-link="${i}">${faceContent(faces[i], fit, i, String(i + 1))}</div>`);
     }
     inner = `<div class="bc3-cube">${fs.join('')}</div>`;
   }
@@ -127,9 +127,11 @@ export const cube: ComponentDefinition = {
   recommendedSizes: ['480x480', '300x250', '300x600', '970x250'],
   settingsSchema: SCHEMA,
   slots: [
-    { name: 'faces', label: 'Faces', kind: 'image', required: true, min: 4, max: 4 },
+    { name: 'faces', label: 'Faces', kind: 'image', required: true, min: 4, max: 4, linkable: true },
     { name: 'background', label: 'Background (half cube)', kind: 'image', max: 1 },
   ],
+  linkItem: 'Side',
+  itemUrls: (_p, slots) => (slots.faces ?? []).filter((v) => v.kind === 'image').slice(0, 4).map((v) => v.url ?? ''),
   capturesPointer: true,
   emits: ['interaction_start', 'face_change'],
   weightBudgetKB: 6,

@@ -40,7 +40,7 @@ export interface PlatformAdapter {
   /** Meta tags and scripts for <head>. */
   injectHead(size: Size, project: Project): string;
   /** Defines bannr.exit() for this platform. Nothing else in the banner may open URLs. */
-  injectClickScript(project: Project): string;
+  injectClickScript(project: Project, size?: Size): string;
   /** Optional: JS that maps a component interaction event to platform tracking (default: no-op). */
   trackEvent?(name: string): string;
   extraFiles(size: Size, project: Project): Record<string, string | Blob>;

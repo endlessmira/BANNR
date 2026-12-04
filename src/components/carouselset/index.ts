@@ -65,6 +65,8 @@ const SLIDE: SettingsSchema = {
     type: 'group', label: 'Content', itemLabel: 'Layer', min: 0, max: 4, layout: 'list', fixed: true,
     fields: CONTENT, default: [{ ...FIRST_CONTENT }],
   },
+  // Edited in the Carousel Set editor (Slide N URL).
+  url: { type: 'text', label: 'Click-through URL', default: '', maxLength: 2048, hidden: true },
 };
 
 const SCHEMA: SettingsSchema = {
@@ -187,7 +189,7 @@ function output(p: ResolvedProps, ctx: ComponentRenderCtx, backup: boolean) {
     const t = round(Math.max(0.05, Number(l.duration) || 0.5), 2);
     const cells = slides.map((s, i) => {
       const c: ResolvedItem = itemsOf(s.content)[j] ?? {};
-      return `<div class="bcs-c${i === show ? ' bcs-on' : ''}" data-s="${i}">${renderContent(l, c, ctx, asset, i * 4 + j)}</div>`;
+      return `<div class="bcs-c${i === show ? ' bcs-on' : ''}" data-s="${i}" data-link="${i}">${renderContent(l, c, ctx, asset, i * 4 + j)}</div>`;
     }).join('');
     return `<div class="bcs-l" data-l="${j}" data-fx="${escapeHtml(String(l.effect))}" data-d="${d}" data-t="${t}" style="${escapeHtml(style)}">${cells}</div>`;
   }).join('');
@@ -353,6 +355,8 @@ export const carouselset: ComponentDefinition = {
   settingsSchema: SCHEMA,
   upgradeProps: upgradeSetProps,
   editor: 'layered-slides',
+  linkItem: 'Slide',
+  itemUrls: (p) => itemsOf(p.slides).map((s) => String(s.url ?? '')),
   slots: [],
   capturesPointer: true,
   emits: ['interaction_start', 'slide_change', 'carousel_complete'],

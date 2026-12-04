@@ -105,7 +105,10 @@ function renderComponent(el: ComponentElement, ctx: RenderContext, id: string, f
   if (ci > 0) ctx.css.push(rule(`#${id} img`, { 'border-radius': `${px(ci)}!important` }));
   // Pointer-capturing components sit above the click layer and catch swipes/drags themselves.
   const interactive = def.capturesPointer && ctx.componentMode === 'live' ? ` ${INTERACTIVE_CLASS}` : '';
-  return `<div id="${id}" class="${cls}${interactive}" data-component="${escapeHtml(def.type)}" ` +
+  // Items with their own URL: the runtime finds their click tag through this id (bannr.links).
+  const linkAttr = def.itemUrls && def.itemUrls(props, el.slots).some((u) => typeof u === 'string' && u.trim() !== '')
+    ? ` data-el="${escapeHtml(el.id)}"` : '';
+  return `<div id="${id}"${linkAttr} class="${cls}${interactive}" data-component="${escapeHtml(def.type)}" ` +
     `data-props="${escapeHtml(JSON.stringify(props))}">${out.html}</div>`;
 }
 

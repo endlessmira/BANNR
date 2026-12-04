@@ -200,7 +200,10 @@ export interface GroupElement extends ElementBase {
 }
 
 /** A value placed in a component slot. */
-export type SlotValue = { kind: 'image'; assetId: ID } | { kind: 'text'; text: string };
+export type SlotValue =
+  /** url: this item's own click-through URL (a numbered clickTag). Empty = the banner's. */
+  | { kind: 'image'; assetId: ID; url?: string }
+  | { kind: 'text'; text: string };
 /** A nested record, e.g. one slide of a Carousel Set. */
 export interface ComponentPropRecord { [key: string]: ComponentPropValue }
 export type ComponentPropValue = string | number | boolean | null | string[] | number[] | ComponentPropRecord[];

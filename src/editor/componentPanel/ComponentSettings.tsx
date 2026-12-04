@@ -309,6 +309,8 @@ function SlotEditor({ el, slot, onNotice }: SlotProps) {
   const focusNext = useRef<number | null>(null);
   const [drag, setDrag] = useState<{ from: number; to: number } | null>(null);
   const [live, setLive] = useState('');
+  const [linkOpen, setLinkOpen] = useState<Set<number>>(() => new Set());
+  const toggleLink = (i: number) => setLinkOpen((o) => { const next = new Set(o); if (next.has(i)) next.delete(i); else next.add(i); return next; });
   const hintId = useId();
   const focusPill = (i: number) => listRef.current?.querySelector<HTMLElement>(`[data-slot-pill="${i}"]`)?.focus();
   useEffect(() => {
@@ -418,6 +420,10 @@ function SlotEditor({ el, slot, onNotice }: SlotProps) {
                   onChange={(e) => set(values.map((x, j): SlotValue => (j === i ? { kind: 'text', text: e.target.value } : x)))} />
               )}
               <span className="slot-pill-actions">
+                {slot.linkable && v.kind === 'image' ? (
+                  <button type="button" className="mini slot-link-btn" aria-label={`Link ${slot.label} ${i + 1}`}
+                    aria-pressed={linkOpen.has(i) || (v.url ?? '') !== ''} title="Its own click-through URL" onClick={() => toggleLink(i)}>↗</button>
+                ) : null}
                 <button type="button" className="mini" aria-label={`Move ${slot.label} ${i + 1} up`} disabled={i === 0}
                   onClick={() => move(i, i - 1)}>↑</button>
                 <button type="button" className="mini" aria-label={`Move ${slot.label} ${i + 1} down`} disabled={i >= values.length - 1}
@@ -425,6 +431,15 @@ function SlotEditor({ el, slot, onNotice }: SlotProps) {
                 <button type="button" className="mini slot-remove" aria-label={`Remove ${slot.label} ${i + 1}`}
                   onClick={() => removeAt(i)}>×</button>
               </span>
+              {slot.linkable && v.kind === 'image' && (linkOpen.has(i) || (v.url ?? '') !== '') ? (
+                <label className="slot-link" onPointerDown={(e) => e.stopPropagation()}>
+                  <span>URL</span>
+                  <input type="url" inputMode="url" spellCheck={false} autoComplete="off" className="ti"
+                    aria-label={`${slot.label} ${i + 1} click-through URL`} placeholder="Empty: uses the banner's click-through URL"
+                    value={v.url ?? ''}
+                    onChange={(e) => { const u = e.target.value; set(values.map((x, j): SlotValue => (j === i && x.kind === 'image' ? { ...x, url: u } : x))); }} />
+                </label>
+              ) : null}
             </li>
           ))}
         </ol>
@@ -710,6 +725,13 @@ function LayeredSlidesEditor({ el, layers: rawLayers, slides: rawSlides, editSli
             <button type="button" className="mini grp-remove" aria-label={`Remove Slide ${cur + 1}`} disabled={n <= sf.min}
               onClick={() => removeSlide(cur)}>Remove</button>
           </div>
+          <label className="sf url-field set-slide-url">
+            <span>Slide {cur + 1} URL</span>
+            <input className="ti" type="url" inputMode="url" spellCheck={false} autoComplete="off"
+              aria-label={`Slide ${cur + 1} click-through URL`} placeholder="Empty: uses the banner's click-through URL"
+              value={String(slides[cur]?.url ?? '')}
+              onChange={(e) => { const u = e.target.value; setSlides(slides.map((s, x) => (x === cur ? ({ ...s, url: u } as unknown as ResolvedItem) : s))); }} />
+          </label>
           <div className="set-layers">
             <span className="grp-label">Layers</span>
             <p className="muted small set-note">

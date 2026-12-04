@@ -43,8 +43,8 @@ export const flashtalking: PlatformAdapter = {
     return [
       check('ft-api', head.includes(API_URL),
         'The Flashtalking HTML5 API is loaded in the head', 'The Flashtalking HTML5 API script is missing from the head'),
-      check('ft-manifest', manifest.includes('FT.manifest(') && manifest.includes('"clickTagCount": 1'),
-        'manifest.js declares the size and one clickTag', 'manifest.js is missing or does not declare clickTagCount'),
+      check('ft-manifest', manifest.includes('FT.manifest(') && /"clickTagCount": [1-9]\d*/.test(manifest),
+        'manifest.js declares the size and its click tags', 'manifest.js is missing or does not declare clickTagCount'),
     ];
   },
   constraints: {

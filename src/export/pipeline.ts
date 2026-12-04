@@ -77,7 +77,7 @@ export async function buildSizeZip(project: Project, sizeId: ID, deps: ExportDep
   const doc = renderBanner(project, sizeId, {
     resolveAsset: (id) => plan.get(id)?.path ?? `images/${id}`,
     animationEngine: cssKeyframesEngine,
-    injection: { head: adapter.injectHead(size, withSizeLanding(project, size)), bodyEnd: adapter.injectClickScript(withSizeLanding(project, size)) },
+    injection: { head: adapter.injectHead(size, withSizeLanding(project, size)), bodyEnd: adapter.injectClickScript(withSizeLanding(project, size), size) },
   });
 
   const zip = new JSZip();

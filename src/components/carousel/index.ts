@@ -82,7 +82,7 @@ function output(p: ResolvedProps, slots: ResolvedSlots, ctx: ComponentRenderCtx,
   const fit = String(p.fit);
   const imgs = (slots.items ?? []).filter((s) => s.kind === 'image'); // the slides
   const count = imgs.length > 0 ? imgs.length : 4;
-  const item = (i: number): string => `<div class="bcc-c">${faceContent(imgs[i], fit, i, String(i + 1))}</div>`;
+  const item = (i: number): string => `<div class="bcc-c" data-link="${i}">${faceContent(imgs[i], fit, i, String(i + 1))}</div>`;
 
   const contents: string[] = [];
   if (style === 'cubeflow') for (let i = 0; i < count; i += 2) contents.push(item(i) + (i + 1 < count ? item(i + 1) : ''));
@@ -241,8 +241,10 @@ export const carousel: ComponentDefinition = {
   recommendedSizes: ['480x480', '300x250', '300x600', '970x250'],
   settingsSchema: SCHEMA,
   slots: [
-    { name: 'items', label: 'Slides', kind: 'image', required: true, min: 2, max: 8 },
+    { name: 'items', label: 'Slides', kind: 'image', required: true, min: 2, max: 8, linkable: true },
   ],
+  linkItem: 'Slide',
+  itemUrls: (_p, slots) => (slots.items ?? []).filter((v) => v.kind === 'image').slice(0, 8).map((v) => v.url ?? ''),
   capturesPointer: true,
   emits: ['interaction_start', 'slide_change'],
   weightBudgetKB: 10,

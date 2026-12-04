@@ -56,7 +56,7 @@ export function previewInjection(base: Project, size: Size): { head: string; bod
       .filter(Boolean)
       .join('\n'),
     bodyEnd: [
-      a.injectClickScript(project),
+      a.injectClickScript(project, size),
       `<script>bannr.track=function(n){parent.postMessage({type:${jsString(TRACK_MESSAGE)},name:String(n)},'*');};<\/script>`,
     ].join('\n'),
   };

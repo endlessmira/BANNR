@@ -69,7 +69,7 @@ export const RUNTIME_JS = String.raw`(function () {
       if (!s || e.pointerId !== s.id) return;
       var i = info(e), drag = s.drag, tap = !drag && Date.now() - s.t < TAP_MS;
       s = null;
-      if (tap) { if (!(h.tap && h.tap(i) === true) && tapToExit) b.exit(); }
+      if (tap) { if (!(h.tap && h.tap(i) === true) && tapToExit) { var lk = document.elementFromPoint ? document.elementFromPoint(e.clientX, e.clientY) : null, cp, lm, ln; while (lk && lk.dataset && lk.dataset.link === undefined) lk = lk.parentElement; cp = lk; while (cp && cp.dataset && cp.dataset.el === undefined) cp = cp.parentElement; lm = cp && cp.dataset && b.links ? b.links[cp.dataset.el] : null; ln = lm && lk ? lm[lk.dataset.link] : 0; if (ln) b.exit(ln); else b.exit(); } }
       else if (drag && h.end) h.end(i);
     }
     function cancel(e) {

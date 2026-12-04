@@ -1,3 +1,4 @@
+import { linkChecks } from './links';
 import { withSizeLanding } from '@/model/landing';
 import { DEFAULT_TARGET_KB } from '@/export/adapters/registry';
 import type { PlatformAdapter, ValidationLevel, ValidationResult, ZipManifest } from '@/export/adapters/types';
@@ -61,7 +62,7 @@ const count = (s: string, re: RegExp): number => (s.match(re) ?? []).length;
 
 // Component checks live in ./components.ts
 
-export function runChecks(given: CheckInput): ValidationResult[] {
+function runBaseChecks(given: CheckInput): ValidationResult[] {
   // A size with its own click-through URL is checked with that URL.
   const input: CheckInput = { ...given, project: withSizeLanding(given.project, given.size) };
   const { project, size, adapter, manifest } = input;
@@ -169,4 +170,9 @@ export function runChecks(given: CheckInput): ValidationResult[] {
   if (webp.length > 0) out.push(res('webp', 'pass', 'WebP images were converted to PNG', webp.join(', ')));
   out.push(...componentChecks(size));
   return out;
+}
+
+/** The checklist for one size: the checks above, plus numbered click tags (items with their own URL). */
+export function runChecks(given: CheckInput): ValidationResult[] {
+  return [...runBaseChecks(given), ...linkChecks(given.size, given.adapter, given.manifest)];
 }

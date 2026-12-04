@@ -58,6 +58,8 @@ export interface SlotDefinition {
   /** For repeatable slots. */
   min?: number;
   max?: number;
+  /** Each item can have its own click-through URL (a numbered clickTag). */
+  linkable?: boolean;
 }
 export type ResolvedSlot = { kind: 'image'; assetId: ID; src: string } | { kind: 'text'; text: string };
 export type ResolvedSlots = Record<string, ResolvedSlot[]>;
@@ -93,6 +95,10 @@ export interface ComponentDefinition {
   editor?: 'layered-slides';
   /** Choosing a value for this setting applies the preset that sets the same value (with its tuned settings). */
   presetFollows?: string;
+  /** What one linkable item is called in the export checks (e.g. 'Slide'). */
+  linkItem?: string;
+  /** Each item's own click-through URL, in the order its markup marks with data-link ("" = the banner's). */
+  itemUrls?(props: ResolvedProps, slots: Readonly<Record<string, ReadonlyArray<{ kind: string; url?: string }>>>): string[];
   defaultSize: { width: number; height: number };
   minSize: { width: number; height: number };
   recommendedSizes: readonly string[];

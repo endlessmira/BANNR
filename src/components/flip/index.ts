@@ -24,7 +24,7 @@ function output(p: ResolvedProps, slots: ResolvedSlots, ctx: ComponentRenderCtx,
   const dir = p.direction === 'v' ? 'v' : 'h';
   if (backup) return { html: `<div class="bcf" data-dir="${dir}"><div class="bcf-s">${front}</div></div>`, css };
   const card = (f: string, b: string): string =>
-    `<div class="bcf-card"><div class="bcf-s">${f}</div><div class="bcf-s bcf-b">${b}</div></div>`;
+    `<div class="bcf-card"><div class="bcf-s">${f}</div><div class="bcf-s bcf-b" data-link="1">${b}</div></div>`;
   const html = p.style === 'parallax'
     ? `<div class="bcf bcf-par" data-dir="${dir}">` +
       ['', ' bcf-lo'].map((c) => `<div class="bcf-half${c}">${card(`<div class="bcf-in">${front}</div>`, `<div class="bcf-in">${back}</div>`)}</div>`).join('') +
@@ -104,8 +104,11 @@ export const flip: ComponentDefinition = {
   settingsSchema: SCHEMA,
   slots: [
     { name: 'front', label: 'Front', kind: 'image', required: true, max: 1 },
-    { name: 'back', label: 'Back', kind: 'image', required: true, max: 1 },
+    // Only the back opens a URL: a tap on the front flips the card.
+    { name: 'back', label: 'Back', kind: 'image', required: true, max: 1, linkable: true },
   ],
+  linkItem: 'Side',
+  itemUrls: (_p, slots) => ['', (slots.back ?? []).find((v) => v.kind === 'image')?.url ?? ''],
   capturesPointer: true,
   emits: ['interaction_start', 'flip'],
   weightBudgetKB: 6,
