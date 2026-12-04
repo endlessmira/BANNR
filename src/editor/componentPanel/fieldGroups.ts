@@ -42,6 +42,20 @@ export function rowOf(key: string, f: SettingField): RowId {
   return 'general';
 }
 
+/** Compact layout (repeatable items): a section with a single setting joins the untitled top block, if it comes right after it. */
+export function compactGroups(groups: readonly FieldGroup[]): FieldGroup[] {
+  const out: FieldGroup[] = [];
+  for (const g of groups) {
+    const prev = out[out.length - 1];
+    const last = prev?.clusters[prev.clusters.length - 1];
+    const only = g.clusters.length === 1 ? g.clusters[0] : undefined;
+    if (prev && prev.id === 'general' && last && last.kind === 'row' && only && only.kind === 'row' && only.fields.length === 1) {
+      out[out.length - 1] = { ...prev, clusters: [...prev.clusters.slice(0, -1), { ...last, fields: [...last.fields, ...only.fields] }] };
+    } else out.push(g);
+  }
+  return out;
+}
+
 /** Wide or tall settings take the whole row, so the fields side by side line up. */
 export function spanOf(f: SettingField): 'half' | 'full' {
   if (f.type === 'color' || f.type === 'image' || f.type === 'group' || f.type === 'toggle') return 'full';

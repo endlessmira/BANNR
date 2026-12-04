@@ -1,4 +1,7 @@
-import { type ReactNode, createContext, useContext, useState } from 'react';
+import {
+  type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode,
+  createContext, useContext, useEffect, useId, useRef, useState,
+} from 'react';
 import { getComponent } from '@/components/registry';
 import { defaultItem, missingSlots, resolveProps } from '@/components/settings';
 import type { PropValue, ResolvedItem, SettingField, SlotDefinition } from '@/components/types';
@@ -14,6 +17,7 @@ import { useFileDrop } from '../dropFiles';
 import { componentWeightKB } from './weight';
 import { ComponentFitNotice } from './FitNotice';
 import { GroupedFields } from './GroupedFields';
+import { finalIndex, insertionIndex, moveTo } from './slotOrder';
 import { spanOf } from './fieldGroups';
 
 type Notice = (m: string | null) => void;
@@ -33,7 +37,10 @@ export function visibleField(
   return !parent || depth > 8 || visibleField(parent, item, schema, depth + 1);
 }
 
-function ImageControl({ label, value, onChange, onNotice }: { label: string; value: string; onChange: (id: string) => void; onNotice: Notice }) {
+function ImageControl(
+  { label, title, value, onChange, onNotice }:
+  { label: string; title?: string; value: string; onChange: (id: string) => void; onNotice: Notice },
+) {
   const assets = useEditorStore((s) => s.project?.assets);
   const images = Object.values(assets ?? {}).filter((a) => a.kind === 'image');
   const size = useContext(EmptySize);
@@ -52,8 +59,8 @@ function ImageControl({ label, value, onChange, onNotice }: { label: string; val
   };
   const drop = useFileDrop((f) => upload(f.slice(0, 1)));
   return (
-    <div className="slot" {...drop}>
-      <div className="slot-head"><b>{label}</b><small>{value ? (assets?.[value]?.fileName ?? 'image') : 'none'}</small></div>
+    <div className="slot img-ctl" {...drop}>
+      <div className="slot-head"><b>{title ?? label}</b><small>{value ? (assets?.[value]?.fileName ?? 'image') : 'none'}</small></div>
       <div className="btn-row">
         <FileButton label="Upload…" onFiles={upload} />
         <button type="button" className="secondary small-btn" aria-label={`Leave ${label} empty`}
@@ -102,7 +109,7 @@ function FieldControl({ field, value, onChange, aria, prefix, onNotice, onSelect
             min={field.min ?? 0} max={field.max ?? 100} step={field.step ?? 1} suffix={field.suffix} onChange={onChange} />
         );
       case 'color':
-        return <ColorField label={aria} value={String(value)} onChange={onChange} />;
+        return <ColorField label={field.label} ariaLabel={aria} value={String(value)} onChange={onChange} />;
       case 'toggle':
         return (
           <label className="check">
@@ -111,7 +118,7 @@ function FieldControl({ field, value, onChange, aria, prefix, onNotice, onSelect
           </label>
         );
       case 'select':
-        return <SelectField label={aria} value={String(value)} options={field.options} onChange={onChange} />;
+        return <SelectField label={field.label} ariaLabel={aria} value={String(value)} options={field.options} onChange={onChange} />;
       case 'text':
         return (
           <label className="sf">
@@ -126,7 +133,7 @@ function FieldControl({ field, value, onChange, aria, prefix, onNotice, onSelect
           </label>
         );
       case 'font':
-        return <SelectField label={aria} value={String(value)} options={fontOptions(projectFonts ?? [], String(value))} onChange={onChange} />;
+        return <SelectField label={field.label} ariaLabel={aria} value={String(value)} options={fontOptions(projectFonts ?? [], String(value))} onChange={onChange} />;
       case 'date':
         return (
           <label className="sf">
@@ -136,7 +143,7 @@ function FieldControl({ field, value, onChange, aria, prefix, onNotice, onSelect
           </label>
         );
       case 'image':
-        return <ImageControl label={aria} value={typeof value === 'string' ? value : ''} onChange={onChange} onNotice={onNotice} />;
+        return <ImageControl label={aria} title={field.label} value={typeof value === 'string' ? value : ''} onChange={onChange} onNotice={onNotice} />;
       case 'group':
         return (
           <GroupEditor field={field} items={Array.isArray(value) ? value : []} onChange={onChange} prefix={prefix}
@@ -206,6 +213,7 @@ function GroupEditor({ field, items, onChange, prefix, onNotice, onSelect, initi
       <GroupedFields
         entries={Object.entries(field.fields).filter(([, f]) => visibleField(f, it, field.fields))}
         all={Object.entries(field.fields)}
+        compact
         isOn={(k) => it[k] === true}
         renderField={([k, f]) => (
           <FieldControl key={k} field={f} value={it[k] ?? false} aria={`${name(i)} · ${f.label}`} prefix={name(i)}
@@ -293,6 +301,75 @@ function SlotEditor({ el, slot, onNotice }: SlotProps) {
     if (x) next.splice(j, 0, x);
     set(next);
   };
+  const listRef = useRef<HTMLOListElement>(null);
+  const focusNext = useRef<number | null>(null);
+  const [drag, setDrag] = useState<{ from: number; to: number } | null>(null);
+  const [live, setLive] = useState('');
+  const hintId = useId();
+  const focusPill = (i: number) => listRef.current?.querySelector<HTMLElement>(`[data-slot-pill="${i}"]`)?.focus();
+  useEffect(() => {
+    const i = focusNext.current;
+    if (i === null) return;
+    focusNext.current = null;
+    focusPill(i);
+  });
+  const pillName = (v: SlotValue): string =>
+    v.kind === 'image' ? (assets?.[v.assetId]?.fileName ?? 'image') : (v.text.trim() || 'Empty text');
+  const reorder = (from: number, insertAt: number, viaKeys: boolean) => {
+    const to = finalIndex(from, insertAt, values.length);
+    const v = values[from];
+    if (!v || to === from) return;
+    set(moveTo(values, from, insertAt));
+    setLive(`${pillName(v)} moved to position ${to + 1} of ${values.length}.`);
+    if (viaKeys) focusNext.current = to;
+  };
+  const removeAt = (i: number) => {
+    const v = values[i];
+    if (!v) return;
+    set(values.filter((_, j) => j !== i));
+    setLive(`${pillName(v)} removed.`);
+    if (values.length > 1) focusNext.current = Math.min(i, values.length - 2);
+  };
+  const insertAtPoint = (y: number): number => {
+    const pills = Array.from(listRef.current?.querySelectorAll<HTMLElement>(':scope > .slot-pill') ?? []);
+    return insertionIndex(pills.map((p) => { const r = p.getBoundingClientRect(); return r.top + r.height / 2; }), y);
+  };
+  const startDrag = (e: ReactPointerEvent<HTMLLIElement>, i: number) => {
+    if (e.button !== 0 || values.length < 2) return;
+    if ((e.target as HTMLElement).closest('button, input, select, textarea')) return;
+    e.preventDefault();
+    e.currentTarget.focus();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setDrag({ from: i, to: i });
+  };
+  const moveDrag = (e: ReactPointerEvent<HTMLLIElement>) => {
+    if (!drag) return;
+    const to = insertAtPoint(e.clientY);
+    if (to !== drag.to) setDrag({ from: drag.from, to });
+  };
+  const endDrag = () => {
+    if (!drag) return;
+    setDrag(null);
+    reorder(drag.from, drag.to, false);
+  };
+  const dropMark = (i: number): 'before' | 'after' | undefined => {
+    if (!drag || drag.to === drag.from || drag.to === drag.from + 1) return undefined;
+    if (drag.to === i) return 'before';
+    return i === values.length - 1 && drag.to === values.length ? 'after' : undefined;
+  };
+  // Keys on a focused pill never reach the editor shortcuts (no layer nudge, no layer delete).
+  const pillKey = (e: ReactKeyboardEvent<HTMLLIElement>, i: number) => {
+    if (e.target !== e.currentTarget) return;
+    const back = e.key === 'ArrowUp' || e.key === 'ArrowLeft';
+    const fwd = e.key === 'ArrowDown' || e.key === 'ArrowRight';
+    if (e.key === 'Escape' && drag) setDrag(null);
+    else if ((back || fwd) && e.altKey) reorder(i, back ? i - 1 : i + 2, true);
+    else if (back || fwd) focusPill(Math.max(0, Math.min(values.length - 1, i + (back ? -1 : 1))));
+    else if (e.key === 'Delete' || e.key === 'Backspace') removeAt(i);
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
   const drop = useFileDrop((files) => {
     if (slot.kind !== 'image') return;
     const room = Math.max(1, max - values.length);
@@ -309,24 +386,50 @@ function SlotEditor({ el, slot, onNotice }: SlotProps) {
         {slot.required ? <em>required</em> : null}
         <small>{values.length}/{max}</small>
       </div>
-      {values.map((v, i) => (
-        <div key={i} className="asset-row">
-          {v.kind === 'image' ? (
-            <span>{assets?.[v.assetId]?.fileName ?? 'image'}</span>
-          ) : (
-            <input className="ti" aria-label={`${slot.label} ${i + 1}`} value={v.text}
-              onChange={(e) => set(values.map((x, j): SlotValue => (j === i ? { kind: 'text', text: e.target.value } : x)))} />
-          )}
-          <button type="button" className="mini" aria-label={`Move ${slot.label} ${i + 1} up`} disabled={i === 0}
-            onClick={() => move(i, i - 1)}>↑</button>
-          <button type="button" className="mini" aria-label={`Move ${slot.label} ${i + 1} down`} disabled={i >= values.length - 1}
-            onClick={() => move(i, i + 1)}>↓</button>
-          <button type="button" className="mini" aria-label={`Remove ${slot.label} ${i + 1}`}
-            onClick={() => set(values.filter((_, j) => j !== i))}>×</button>
-        </div>
-      ))}
+      {values.length > 0 && (
+        <ol ref={listRef} className="slot-pills" aria-label={`${slot.label}, in order`} data-dragging={drag ? 'true' : undefined}>
+          {values.map((v, i) => (
+            <li
+              key={i}
+              className="asset-row slot-pill"
+              data-slot-pill={i}
+              data-drag={drag?.from === i ? 'true' : undefined}
+              data-drop={dropMark(i)}
+              tabIndex={0}
+              aria-label={`${slot.label} ${i + 1} of ${values.length}: ${pillName(v)}`}
+              aria-describedby={values.length > 1 ? hintId : undefined}
+              onPointerDown={(e) => startDrag(e, i)}
+              onPointerMove={moveDrag}
+              onPointerUp={endDrag}
+              onPointerCancel={() => setDrag(null)}
+              onKeyDown={(e) => pillKey(e, i)}
+            >
+              <span className="slot-grip" aria-hidden="true">⠿</span>
+              <span className="slot-num" aria-hidden="true">{i + 1}</span>
+              {v.kind === 'image' ? (
+                <span className="slot-name" title={pillName(v)}>{pillName(v)}</span>
+              ) : (
+                <input className="ti" aria-label={`${slot.label} ${i + 1}`} value={v.text}
+                  onChange={(e) => set(values.map((x, j): SlotValue => (j === i ? { kind: 'text', text: e.target.value } : x)))} />
+              )}
+              <span className="slot-pill-actions">
+                <button type="button" className="mini" aria-label={`Move ${slot.label} ${i + 1} up`} disabled={i === 0}
+                  onClick={() => move(i, i - 1)}>↑</button>
+                <button type="button" className="mini" aria-label={`Move ${slot.label} ${i + 1} down`} disabled={i >= values.length - 1}
+                  onClick={() => move(i, i + 1)}>↓</button>
+                <button type="button" className="mini slot-remove" aria-label={`Remove ${slot.label} ${i + 1}`}
+                  onClick={() => removeAt(i)}>×</button>
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+      {values.length > 1 && (
+        <p id={hintId} className="slot-hint">Drag to reorder, or focus an item and press Alt+↑/↓. Delete removes it.</p>
+      )}
+      <p className="slot-live" aria-live="polite">{live}</p>
       {canAdd && slot.kind === 'image' && (
-        <div className="btn-row">
+        <div className="btn-row slot-add">
           <FileButton
             label="Upload…"
             onFiles={(files) => {
@@ -345,9 +448,6 @@ function SlotEditor({ el, slot, onNotice }: SlotProps) {
               {images.map((a) => <option key={a.id} value={a.id}>{a.fileName}</option>)}
             </select>
           )}
-        </div>
-      )}
-      {canAdd && slot.kind === 'image' && (
         <button type="button" className="secondary small-btn" aria-label={`Empty layer for ${slot.label}`}
           title="Adds a transparent PNG the size of this component, for a layer you want to leave empty"
           onClick={() => {
@@ -358,6 +458,7 @@ function SlotEditor({ el, slot, onNotice }: SlotProps) {
           }}>
           Empty layer
         </button>
+        </div>
       )}
       {canAdd && slot.kind === 'text' && (
         <button type="button" className="secondary small-btn" onClick={() => set([...values, { kind: 'text', text: '' }])}>Add text</button>

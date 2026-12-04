@@ -211,7 +211,10 @@ export function NumberField(
  * Colour picker + text box + opacity %. Used by every colour setting (layers, banner, components).
  * At 100% the value stays plain hex; below that it is saved as rgba().
  */
-export function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (c: string) => void }) {
+export function ColorField(
+  { label, ariaLabel, value, onChange }: { label: string; ariaLabel?: string; value: string; onChange: (c: string) => void },
+) {
+  const aria = ariaLabel ?? label;
   const [text, setText] = useState(value);
   useEffect(() => setText(value), [value]);
   const parsed = parseColor(value);
@@ -222,7 +225,7 @@ export function ColorField({ label, value, onChange }: { label: string; value: s
         <span>{label}</span>
         <input
           type="color"
-          aria-label={`${label} picker`}
+          aria-label={`${aria} picker`}
           value={toHex(base)}
           onChange={(e) => {
             const n = parseColor(e.target.value);
@@ -232,7 +235,7 @@ export function ColorField({ label, value, onChange }: { label: string; value: s
         />
         <input
           type="text"
-          aria-label={label}
+          aria-label={aria}
           spellCheck={false}
           value={text}
           onChange={(e) => {
@@ -244,7 +247,7 @@ export function ColorField({ label, value, onChange }: { label: string; value: s
       </label>
       <NumberField
         label="α"
-        ariaLabel={`${label} opacity`}
+        ariaLabel={`${aria} opacity`}
         suffix="%"
         min={0}
         max={100}
@@ -256,12 +259,13 @@ export function ColorField({ label, value, onChange }: { label: string; value: s
 }
 
 export function SelectField<T extends string>(
-  { label, value, options, onChange }: { label: string; value: T; options: Opt<T>; onChange: (v: T) => void },
+  { label, ariaLabel, value, options, onChange }:
+  { label: string; ariaLabel?: string; value: T; options: Opt<T>; onChange: (v: T) => void },
 ) {
   return (
     <label className="sf">
       <span>{label}</span>
-      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)}>
+      <select aria-label={ariaLabel ?? label} value={value} onChange={(e) => onChange(e.target.value as T)}>
         {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </select>
     </label>

@@ -23,6 +23,9 @@ import '@/styles/sliders.css';
 import '@/styles/settings-groups.css';
 import '@/styles/items.css';
 import '@/styles/compact-fields.css';
+import '@/styles/slots.css';
+import '@/styles/items-compact.css';
+import '@/styles/selected.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('#root element missing');

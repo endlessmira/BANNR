@@ -1,0 +1,55 @@
+/* BANNR Design System: Slots panel. Draggable pills, compact add row. */
+.slot { gap: var(--space-2); padding: var(--space-3); border-color: var(--divider); border-radius: var(--r-card); background: var(--panel); }
+.slot-head b { font: 600 13px/18px var(--sans); }
+.slot-head em { color: var(--warn); }
+.slot-head small { font: 12px/16px var(--mono); }
+
+.slot-pills { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.slot-pill {
+  position: relative; display: flex; align-items: center; gap: var(--space-2);
+  min-height: var(--h-standard); padding: 0 var(--space-1) 0 var(--space-3);
+  border: 1px solid var(--edge); border-radius: 999px; background: var(--raised); color: var(--ink);
+  cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none;
+}
+.slot-pill:hover { background: var(--raised-hover); }
+.slot-pill:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.slot-pills[data-dragging] .slot-pill { cursor: grabbing; }
+.slot-pill[data-drag] { opacity: .45; border-style: dashed; }
+.slot-pill[data-drop="before"]::before,
+.slot-pill[data-drop="after"]::after {
+  content: ""; position: absolute; left: 14px; right: 14px; height: 2px; border-radius: 1px; background: var(--amber); pointer-events: none;
+}
+.slot-pill[data-drop="before"]::before { top: -4px; }
+.slot-pill[data-drop="after"]::after { bottom: -4px; }
+
+.slot-pill > span { flex: none; }
+.slot-grip { color: var(--muted); font-size: 14px; line-height: 1; }
+.slot-num {
+  display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px;
+  border-radius: 999px; background: var(--shell); color: var(--muted); font: 600 11px/1 var(--mono);
+}
+.slot-pill > .slot-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.slot-pill > .ti { flex: 1 1 auto; min-width: 0; height: 28px; user-select: text; -webkit-user-select: text; cursor: text; }
+
+.slot-pill > .slot-pill-actions { display: flex; gap: 2px; margin-left: auto; opacity: 0; }
+.slot-pill:hover > .slot-pill-actions, .slot-pill:focus-within > .slot-pill-actions { opacity: 1; }
+@media (hover: none) { .slot-pill > .slot-pill-actions { opacity: 1; } }
+.slot-pill-actions .mini { width: 26px; height: 26px; padding: 0; border-radius: 999px; border-color: transparent; background: transparent; }
+.slot-pill-actions .mini:hover:not(:disabled) { background: var(--raised-pressed); border-color: transparent; }
+.slot-pill-actions .mini:disabled { background: transparent; border-color: transparent; opacity: .35; }
+.slot-pill-actions .slot-remove { margin-left: var(--space-1); color: var(--error); }
+.slot-pill-actions .slot-remove:hover:not(:disabled) { background: var(--error-hover); }
+
+.slot-hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--muted); }
+.slot-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.slot-add {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2);
+  padding: var(--space-2); border: 1px dashed var(--edge); border-radius: var(--r-control);
+}
+.slot-add select { flex: 1 1 160px; min-width: 0; min-height: var(--h-compact); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .slot-pill { transition: background-color var(--motion-control) ease, opacity var(--motion-control) ease; }
+  .slot-pill > .slot-pill-actions { transition: opacity var(--motion-control) ease; }
+}

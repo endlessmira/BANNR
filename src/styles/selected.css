@@ -1,0 +1,30 @@
+/* BANNR Design System: one "selected" look everywhere (Menus, tags & projects).
+   Selection colour + ink text + an amber marker. Lists and option cards: a bar on the left.
+   Tabs, toggles and segmented controls: a straight underline.
+   Amber fills stay for primary actions (Export, + New project) and control values (checkboxes, switches, sliders).
+   Imported LAST from src/app/main.tsx. */
+:root { --sel-bg: var(--selection); --sel-ink: var(--ink); --sel-mark: var(--amber); }
+
+/* Lists and option cards: left bar */
+:is(.layer[data-selected="true"], .size-btn[aria-pressed="true"], .platform-option[data-selected="true"],
+    .size-option:has(input:checked:not(:disabled)), .tl-name[data-selected="true"]),
+:is(.layer[data-selected="true"], .size-btn[aria-pressed="true"], .platform-option[data-selected="true"],
+    .size-option:has(input:checked:not(:disabled)), .tl-name[data-selected="true"]):hover {
+  background: var(--sel-bg); color: var(--sel-ink); box-shadow: inset 3px 0 0 var(--sel-mark);
+}
+.layer[data-selected="true"] { border-color: transparent; }
+:is(.size-btn[aria-pressed="true"], .platform-option[data-selected="true"], .size-option:has(input:checked:not(:disabled))) {
+  border-color: var(--edge);
+}
+.tl-track[data-selected="true"] { background: rgba(59, 46, 23, .55); }
+
+/* Tabs, toggles and segmented controls: straight underline */
+:is(.grp-tab, .segmented button, .tl-snap, .tb-btn) { position: relative; }
+:is(.grp-tab[aria-selected="true"], .segmented button[aria-pressed="true"], .tl-snap[aria-pressed="true"], .tb-btn[aria-pressed="true"]),
+:is(.grp-tab[aria-selected="true"], .segmented button[aria-pressed="true"], .tl-snap[aria-pressed="true"], .tb-btn[aria-pressed="true"]):hover:not(:disabled) {
+  background: var(--sel-bg); color: var(--sel-ink); border-color: transparent; box-shadow: none;
+}
+:is(.grp-tab[aria-selected="true"], .segmented button[aria-pressed="true"], .tl-snap[aria-pressed="true"], .tb-btn[aria-pressed="true"])::after {
+  content: ""; position: absolute; left: 8px; right: 8px; bottom: 0; height: 2px; border-radius: 1px;
+  background: var(--sel-mark); pointer-events: none;
+}
