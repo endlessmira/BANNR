@@ -23,8 +23,8 @@ const RULES: ReadonlyArray<readonly [RowId, RegExp]> = [
   ['label', /\blabel\b|caption/],
   ['fill', /\bfill\b|background|\bbg\b/],
   ['position', /position|\bpos\b|drag to|movement size|offset|\bx\b|\by\b/],
-  ['timing', /duration|delay|pause|repeat|easing|speed|interval|stop after|appear after|\bloops?\b|\bseconds\b/],
-  ['text', /font|\btext\b|headline|title/],
+  ['timing', /duration|delay|pause|repeat|easing|speed|interval|stop after|appear after|transition|\beffect\b|\bloops?\b|\bseconds\b/],
+  ['text', /font|\btext\b|headline|title|\bweight\b|\balign/],
   ['behaviour', /\bhide\b|\bshow\b|backup|\bauto/],
 ];
 

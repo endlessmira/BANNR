@@ -11,6 +11,7 @@ import { mutateSize } from '../mutate';
 import { findElement, setFrame } from '../ops';
 import { useEditorStore } from '../store/editorStore';
 import { ColorField, FileButton, NumberField, type Opt, PaintField, Section, SelectField } from './fields';
+import { ClickThroughSection } from './ClickThrough';
 
 type OnUpload = (files: File[], target: UploadTarget) => void;
 
@@ -416,6 +417,7 @@ function SizeProperties({ size, onUpload }: { size: Size; onUpload: OnUpload }) 
         </Section>
 
         <LoopSettings size={size} />
+        <ClickThroughSection />
         <Section title="Border">
           <label className="check">
             <input

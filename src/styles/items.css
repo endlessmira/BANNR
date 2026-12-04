@@ -1,0 +1,59 @@
+/* BANNR Design System: repeatable items (tabs, item cards) and the click-through field. */
+
+/* Click-through URL */
+.psec-body > .url-field { grid-column: 1 / -1; }
+.url-field .ti { width: 100%; font-family: var(--mono); font-size: 12px; }
+.url-field .ti[aria-invalid="true"] { border-color: var(--error); }
+.url-msg { margin: calc(var(--space-1) * -1) 0 0; font-size: 12px; line-height: 16px; color: var(--muted); }
+.url-msg[data-tone="error"] { color: var(--error); }
+.url-msg[data-tone="warn"] { color: var(--warn); }
+.url-msg[data-tone="pass"] { color: var(--pass); }
+
+/* Repeatable groups */
+.grp { display: grid; gap: var(--space-2); min-width: 0; }
+.grp-label { font: 600 11px/16px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+
+/* Tabs: one framed bar; the selected tab uses the selection colour and an amber underline. */
+.grp-tabs {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1);
+  padding: var(--space-1); border: 1px solid var(--edge); border-radius: var(--r-control); background: var(--shell);
+}
+.grp-tab {
+  min-height: var(--h-compact); padding: 0 var(--space-3); border: 0; border-radius: 4px;
+  background: transparent; color: var(--muted); font: 600 13px/1 var(--sans); cursor: pointer;
+}
+.grp-tab:hover { background: var(--raised); color: var(--ink); }
+.grp-tab[aria-selected="true"] { background: var(--selection); color: var(--ink); box-shadow: inset 0 -2px 0 var(--amber); }
+.grp-tabs > .secondary { margin-left: auto; min-height: var(--h-compact); }
+
+/* Item cards */
+.grp-body, .grp-item-body {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: start; min-width: 0;
+}
+.grp-body { padding: var(--space-4); border: 1px solid var(--divider); border-radius: var(--r-card); }
+.grp-item { border: 1px solid var(--divider); border-radius: var(--r-card); background: var(--raised); min-width: 0; }
+.grp-item > summary {
+  display: flex; align-items: center; gap: var(--space-2); min-height: var(--h-standard); padding: 0 var(--space-3);
+  font: 600 13px/18px var(--sans); color: var(--ink); cursor: pointer; list-style: none; border-radius: var(--r-card);
+}
+.grp-item > summary::-webkit-details-marker { display: none; }
+.grp-item > summary::before { content: "▾"; color: var(--muted); transition: transform var(--motion-control); }
+.grp-item:not([open]) > summary::before { transform: rotate(-90deg); }
+.grp-item[open] > summary { border-bottom: 1px solid var(--divider); border-radius: var(--r-card) var(--r-card) 0 0; }
+.grp-item-body { padding: var(--space-3); }
+
+/* Item actions: routine actions left, Remove separated at the far right. */
+.grp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.grp-actions .mini { min-width: 28px; height: 28px; padding: 0 var(--space-2); border-radius: var(--r-control); }
+.grp-actions .grp-remove { margin-left: auto; color: var(--error); }
+.grp-actions .grp-remove:hover:not(:disabled) { background: var(--error-hover); border-color: var(--error-edge); }
+
+/* Fields inside an item: same groups and rows as component settings, a bit tighter. */
+.grp-fields { display: grid; gap: var(--space-3); min-width: 0; }
+.grp-fields > .cs-group { display: grid; gap: var(--space-3); min-width: 0; }
+.grp-fields > .cs-group:has(> .cs-head) { padding-top: var(--space-3); border-top: 1px solid var(--divider); }
+.grp-fields .cs-row { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.grp-fields .cs-head { font-size: 10px; }
+.grp > .secondary { justify-self: start; }
+
+@media (prefers-reduced-motion: reduce) { .grp-item > summary::before { transition: none; } }

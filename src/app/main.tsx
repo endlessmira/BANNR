@@ -21,6 +21,7 @@ import '@/styles/scrollbars.css';
 import '@/styles/design-system.css';
 import '@/styles/sliders.css';
 import '@/styles/settings-groups.css';
+import '@/styles/items.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('#root element missing');

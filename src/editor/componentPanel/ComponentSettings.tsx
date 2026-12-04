@@ -200,11 +200,23 @@ function GroupEditor({ field, items, onChange, prefix, onNotice, onSelect, initi
     pick(j);
   };
   const edit = (i: number, key: string, v: PropValue) => onChange(items.map((it, j) => (j === i ? { ...it, [key]: v } : it)));
-  const body = (it: ResolvedItem, i: number) =>
-    Object.entries(field.fields).filter(([, f]) => visibleField(f, it, field.fields)).map(([k, f]) => (
-      <FieldControl key={k} field={f} value={it[k] ?? false} aria={`${name(i)} · ${f.label}`} prefix={name(i)}
-        onNotice={onNotice} onChange={(v) => edit(i, k, v)} />
-    ));
+  const body = (it: ResolvedItem, i: number) => (
+    <div className="grp-fields">
+      {groupFields(Object.entries(field.fields).filter(([, f]) => visibleField(f, it, field.fields))).map((g) => (
+        <div key={g.id} className="cs-group" data-cs-group={g.id}>
+          {g.title ? <h5 className="cs-head">{g.title}</h5> : null}
+          {g.rows.map((r) => (
+            <div key={r.id} className="cs-row" data-cs-row={r.id}>
+              {r.fields.map(([k, f]) => (
+                <FieldControl key={k} field={f} value={it[k] ?? false} aria={`${name(i)} · ${f.label}`} prefix={name(i)}
+                  onNotice={onNotice} onChange={(v) => edit(i, k, v)} />
+              ))}
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
   const lower = label.toLowerCase();
 
   if (field.layout === 'tabs') {
@@ -227,10 +239,10 @@ function GroupEditor({ field, items, onChange, prefix, onNotice, onSelect, initi
               <button type="button" className="mini" aria-label={`Move ${name(cur)} left`} disabled={cur === 0} onClick={() => move(cur, -1)}>←</button>
               <button type="button" className="mini" aria-label={`Move ${name(cur)} right`} disabled={cur >= items.length - 1}
                 onClick={() => move(cur, 1)}>→</button>
-              <button type="button" className="mini" aria-label={`Remove ${name(cur)}`} disabled={items.length <= field.min}
-                onClick={() => remove(cur)}>Remove</button>
               <button type="button" className="mini" aria-label={`Duplicate ${name(cur)}`} disabled={items.length >= field.max}
                 onClick={() => duplicate(cur)}>Duplicate</button>
+              <button type="button" className="mini grp-remove" aria-label={`Remove ${name(cur)}`} disabled={items.length <= field.min}
+                onClick={() => remove(cur)}>Remove</button>
             </div>
             {body(it, cur)}
           </div>
@@ -254,7 +266,7 @@ function GroupEditor({ field, items, onChange, prefix, onNotice, onSelect, initi
               <button type="button" className="mini" aria-label={`Move ${name(i)} up`} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
               <button type="button" className="mini" aria-label={`Move ${name(i)} down`} disabled={i >= items.length - 1}
                 onClick={() => move(i, 1)}>↓</button>
-              <button type="button" className="mini" aria-label={`Remove ${name(i)}`} disabled={items.length <= field.min}
+              <button type="button" className="mini grp-remove" aria-label={`Remove ${name(i)}`} disabled={items.length <= field.min}
                 onClick={() => remove(i)}>×</button>
             </div>
             {body(it, i)}
