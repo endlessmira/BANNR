@@ -1,0 +1,14 @@
+/* Dropdowns: text and arrow vertically centred (Chrome / Edge customizable select does not centre by itself). */
+@supports (appearance: base-select) {
+  :where(select):not(.canvas-render *, .canvas-overlay *) {
+    display: inline-flex; align-items: center; gap: var(--space-2); line-height: 1.2;
+  }
+}
+
+/* Project cards: Client and Platform line up, same width, compact height. */
+.card-client { gap: var(--space-3); }
+.card-client > span { flex: 0 0 64px; }
+.card-client select {
+  flex: 1 1 auto; max-width: 260px; height: var(--h-compact); min-height: var(--h-compact);
+  padding-block: 0; line-height: 1.2;
+}
