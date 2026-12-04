@@ -180,7 +180,7 @@ export function Dashboard({ onOpen }: { onOpen: (id: ID) => void }) {
         <div className="dash-top">
           <h1>Projects</h1>
           <div className="dash-actions">
-            <button className="secondary" onClick={() => { setAdding(''); setClientError(null); }}>+ Add new client</button>
+            <button className="secondary" onClick={() => { setAdding(''); setClientError(null); }}>+ New client</button>
             <button className="primary" onClick={() => setCreating({ clientId: null })}>+ New project</button>
           </div>
         </div>

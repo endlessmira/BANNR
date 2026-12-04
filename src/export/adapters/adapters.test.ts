@@ -6,7 +6,7 @@ import { ADAPTERS, DEFAULT_TARGET_KB, getAdapter } from './registry';
 import type { ZipManifest } from './types';
 
 const LANDING = 'https://example.com/landing?a=1&b=2';
-const IDS = ['adform', 'cm360', 'dv360', 'ttd'] as const;
+const IDS = ['default', 'adform', 'cm360', 'dv360', 'flashtalking', 'ttd'] as const;
 
 function setup(platform: PlatformId) {
   const size = createSize(300, 250, { elements: [createText({ id: 'eT' })] });
@@ -32,8 +32,8 @@ const scriptBodies = (html: string): string[] =>
   [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? '');
 
 describe('platform adapters', () => {
-  it('registers all four platforms under their own id', () => {
-    expect(Object.keys(ADAPTERS).sort()).toEqual(['adform', 'cm360', 'dv360', 'ttd']);
+  it('registers every platform under its own id', () => {
+    expect(Object.keys(ADAPTERS).sort()).toEqual(['adform', 'cm360', 'default', 'dv360', 'flashtalking', 'ttd']);
     for (const id of IDS) expect(ADAPTERS[id].id).toBe(id);
     expect(ADAPTERS.dv360).not.toBe(ADAPTERS.cm360);
     expect(DEFAULT_TARGET_KB).toBe(300);

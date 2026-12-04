@@ -6,7 +6,7 @@ export const SCHEMA_VERSION = 2;
 
 export type ID = string;
 export type ISODateString = string;
-export type PlatformId = 'adform' | 'cm360' | 'dv360' | 'ttd';
+export type PlatformId = 'default' | 'adform' | 'cm360' | 'dv360' | 'flashtalking' | 'ttd';
 
 /* ───────────── Project ───────────── */
 

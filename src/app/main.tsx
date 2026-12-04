@@ -28,6 +28,7 @@ import '@/styles/items-compact.css';
 import '@/styles/selected.css';
 import '@/styles/field-widths.css';
 import '@/styles/dashboard.css';
+import '@/styles/platforms.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('#root element missing');

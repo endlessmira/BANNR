@@ -24,10 +24,10 @@ test('projects belong to clients: clients A–Z, projects newest first, recent o
 
   // Add a client from the home screen; duplicates are refused.
   await page.goto('/');
-  await page.getByRole('button', { name: '+ Add new client' }).click();
+  await page.getByRole('button', { name: '+ New client', exact: true }).click();
   await page.getByLabel('New client name', { exact: true }).fill('acme');
   await page.getByRole('button', { name: 'Add client', exact: true }).click();
-  await page.getByRole('button', { name: '+ Add new client' }).click();
+  await page.getByRole('button', { name: '+ New client', exact: true }).click();
   await page.getByLabel('New client name', { exact: true }).fill('ZETA');
   await page.getByRole('button', { name: 'Add client', exact: true }).click();
   await expect(page.locator('.client-add').getByRole('alert')).toHaveText('A client called "Zeta" already exists.');
