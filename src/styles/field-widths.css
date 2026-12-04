@@ -1,0 +1,16 @@
+/* BANNR Design System: common field widths. Boxes keep their size when there is room; units sit beside them. */
+:root { --num-w: 96px; --pick-w: 240px; }
+/* A slider row right after a grid of boxes (Layout: Opacity) gets a little more room above it. */
+.psec-body > .grid2 + .pf { margin-top: var(--space-2); }
+.panel-right .nf { justify-content: flex-start; }
+.panel-right .nf > input[type="number"] { flex: 0 1 var(--num-w); width: var(--num-w); min-width: 64px; }
+.panel-right .cf-wrap .nf > input[type="number"] { flex: 1 1 auto; width: 100%; min-width: 0; }
+.panel-right .sf:not(.url-field) > :is(select, .ti) { flex: 0 1 var(--pick-w); width: var(--pick-w); min-width: 80px; max-width: 100%; }
+
+/* X with Y (W with H): always on one line */
+.cs-pair { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: inherit; min-width: 0; }
+.cs-pair > * { min-width: 0; }
+@container (max-width: 520px) {
+  .cs-pair .nf { flex-wrap: wrap; }
+  .cs-pair .nf > span { flex: 1 0 100%; min-width: 0; }
+}

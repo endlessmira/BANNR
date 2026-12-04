@@ -123,7 +123,7 @@ describe('spanOf', () => {
     expect(spanOf(F({ type: 'color', label: 'Fill', default: '#fff' }))).toBe('full');
     expect(spanOf(F({ type: 'toggle', label: 'Dots', default: true }))).toBe('full');
     expect(spanOf(F({ type: 'text', label: 'Body', default: '', multiline: true }))).toBe('full');
-    expect(spanOf(F({ type: 'number', label: 'Y', default: 0, help: 'x'.repeat(71) }))).toBe('full');
+    expect(spanOf(F({ type: 'number', label: 'Y', default: 0, help: 'x'.repeat(71) }))).toBe('half');
     expect(spanOf(F({ type: 'number', label: 'Size', default: 7, suffix: 'px' }))).toBe('half');
     expect(spanOf(F({ type: 'select', label: 'Style', default: 'dot', options: [] }))).toBe('half');
   });

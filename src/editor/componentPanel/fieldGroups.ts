@@ -60,7 +60,43 @@ export function compactGroups(groups: readonly FieldGroup[]): FieldGroup[] {
 export function spanOf(f: SettingField): 'half' | 'full' {
   if (f.type === 'color' || f.type === 'image' || f.type === 'group' || f.type === 'toggle') return 'full';
   if (f.type === 'text' && f.multiline) return 'full';
-  return (f.help?.length ?? 0) > 70 ? 'full' : 'half';
+  return 'half';
+}
+
+/** A single setting, or a pair that always shares a line (X with Y, W with H, Width with Height). */
+export type Laid = { kind: 'one'; entry: Entry } | { kind: 'pair'; a: Entry; b: Entry };
+const AXES: ReadonlyArray<readonly [string, string]> = [['x', 'y'], ['w', 'h'], ['width', 'height']];
+function axisOf(label: string): { base: string; first: boolean; pair: number } | null {
+  const l = label.trim().toLowerCase();
+  for (let p = 0; p < AXES.length; p++) {
+    const ax = AXES[p];
+    if (!ax) continue;
+    for (const [word, first] of [[ax[0], true], [ax[1], false]] as const) {
+      if (l === word) return { base: '', first, pair: p };
+      if (l.endsWith(' ' + word)) return { base: l.slice(0, -word.length - 1), first, pair: p };
+    }
+  }
+  return null;
+}
+/** Keeps every X next to its Y (moving the Y up if needed). Only short fields are paired. */
+export function pairUp(fields: readonly Entry[]): Laid[] {
+  const used = new Set<number>();
+  const out: Laid[] = [];
+  fields.forEach((e, i) => {
+    if (used.has(i)) return;
+    const ax = axisOf(e[1].label);
+    if (ax && ax.first && spanOf(e[1]) === 'half') {
+      const j = fields.findIndex((g, k) => {
+        if (k <= i || used.has(k) || spanOf(g[1]) !== 'half') return false;
+        const b = axisOf(g[1].label);
+        return !!b && !b.first && b.base === ax.base && b.pair === ax.pair;
+      });
+      const partner = j === -1 ? undefined : fields[j];
+      if (partner) { used.add(j); out.push({ kind: 'pair', a: e, b: partner }); return; }
+    }
+    out.push({ kind: 'one', entry: e });
+  });
+  return out;
 }
 
 type Entry = [string, SettingField];
