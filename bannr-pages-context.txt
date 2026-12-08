@@ -1,0 +1,425 @@
+=== src/editor/mutate.ts
+import { type Draft, produce } from 'immer';
+import type { ID, Project, Size } from '@/model/types';
+
+export type SizeMutator = (size: Size) => void;
+
+export function mutateSize(draft: Draft<Project>, sizeId: ID, fn: SizeMutator): void {
+  const size = draft.sizes.find((s) => s.id === sizeId);
+  if (size) fn(size as Size);
+}
+
+/** Applies a mutator without touching the store (live preview during a drag). */
+export const previewSize = (project: Project, sizeId: ID, fn: SizeMutator): Project =>
+  produce(project, (d) => mutateSize(d, sizeId, fn));
+=== src/editor/layerMenu.ts
+import type { MouseEvent as ReactMouseEvent } from 'react';
+import type { BannerElement } from '@/model/types';
+import { MOD, openMenu } from '@/ui/menu';
+import { copySelection, cutSelection, duplicateSelection, paste } from './actions';
+import { arrange, groupSelection, toggleLayer, ungroupSelection } from './layers';
+import { useEditorStore } from './store/editorStore';
+
+/** Right-click on a layer (canvas or Layers panel). Selects it first if it is not part of the selection. */
+export function openLayerMenu(e: ReactMouseEvent, el: BannerElement, opts: { rename?: () => void } = {}): void {
+  e.preventDefault();
+  e.stopPropagation();
+  const s = useEditorStore.getState();
+  if (!s.selection.includes(el.id)) s.select([el.id]);
+  const n = useEditorStore.getState().selection.length;
+  openMenu(e.clientX, e.clientY, [
+    { label: 'Copy', shortcut: `${MOD}C`, onSelect: () => { void copySelection(); } },
+    { label: 'Cut', shortcut: `${MOD}X`, onSelect: () => { cutSelection(); } },
+    { label: 'Paste', shortcut: `${MOD}V`, onSelect: () => { paste(); } },
+    { label: 'Duplicate', shortcut: `${MOD}D`, onSelect: () => { duplicateSelection(); } },
+    'sep',
+    ...(opts.rename && n === 1 ? [{ label: 'Rename', onSelect: opts.rename }] : []),
+    { label: el.hidden ? 'Show' : 'Hide', onSelect: () => toggleLayer(el.id, 'hidden') },
+    { label: el.locked ? 'Unlock' : 'Lock', onSelect: () => toggleLayer(el.id, 'locked') },
+    'sep',
+    { label: 'Bring to front', shortcut: `${MOD}⇧]`, onSelect: () => arrange('front') },
+    { label: 'Bring forward', shortcut: `${MOD}]`, onSelect: () => arrange('forward') },
+    { label: 'Send backward', shortcut: `${MOD}[`, onSelect: () => arrange('backward') },
+    { label: 'Send to back', shortcut: `${MOD}⇧[`, onSelect: () => arrange('back') },
+    'sep',
+    { label: 'Group', shortcut: `${MOD}G`, disabled: n < 2, onSelect: () => { groupSelection(); } },
+    { label: 'Ungroup', shortcut: `${MOD}⇧G`, disabled: el.type !== 'group', onSelect: () => { ungroupSelection(); } },
+    'sep',
+    {
+      label: n > 1 ? `Delete ${n} layers` : 'Delete layer', shortcut: 'Del', danger: true,
+      onSelect: () => useEditorStore.getState().deleteSelection(),
+    },
+  ], { label: `Actions for ${el.name}` });
+}
+=== src/ui/menu.tsx
+import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+
+/** One menu entry, or a separator. */
+export type MenuItem =
+  | { label: string; onSelect: () => void; shortcut?: string; disabled?: boolean; danger?: boolean }
+  | 'sep';
+
+interface Open { id: number; x: number; y: number; items: MenuItem[]; label: string; back: HTMLElement | null }
+let current: Open | null = null;
+let seq = 0;
+const subs = new Set<() => void>();
+const emit = (): void => { subs.forEach((f) => f()); };
+const subscribe = (f: () => void): (() => void) => { subs.add(f); return () => { subs.delete(f); }; };
+
+/** The modifier key as shown in menus. */
+export const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+';
+
+/** No separators at the ends, never two in a row. */
+export function tidy(items: readonly MenuItem[]): MenuItem[] {
+  const out: MenuItem[] = [];
+  for (const it of items) {
+    if (it === 'sep' && (out.length === 0 || out[out.length - 1] === 'sep')) continue;
+    out.push(it);
+  }
+  while (out[out.length - 1] === 'sep') out.pop();
+  return out;
+}
+
+/** Opens a context menu at (x, y). Focus goes back to the trigger when it closes. */
+export function openMenu(x: number, y: number, items: readonly MenuItem[], opts: { label?: string; returnFocus?: HTMLElement | null } = {}): void {
+  const a = typeof document !== 'undefined' ? document.activeElement : null;
+  current = {
+    id: ++seq, x, y, items: tidy(items), label: opts.label ?? 'Actions',
+    back: opts.returnFocus ?? (a instanceof HTMLElement && a !== document.body ? a : null),
+  };
+  emit();
+}
+
+export function closeMenu(restore = true): void {
+  if (!current) return;
+  const back = current.back;
+  current = null;
+  emit();
+  if (restore && back && back.isConnected) back.focus({ preventScroll: true });
+}
+
+/** Mount once (main.tsx). */
+export function MenuHost() {
+  const m = useSyncExternalStore(subscribe, () => current);
+  return m ? <Menu key={m.id} m={m} /> : null;
+}
+
+function Menu({ m }: { m: Open }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const enabled = (): HTMLButtonElement[] =>
+    Array.from(ref.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? []);
+
+  // Keep the menu inside the window, then focus the first item.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    el.style.left = `${Math.max(4, Math.min(m.x, window.innerWidth - r.width - 4))}px`;
+    el.style.top = `${Math.max(4, Math.min(m.y, window.innerHeight - r.height - 4))}px`;
+    el.style.visibility = 'visible';
+    enabled()[0]?.focus({ preventScroll: true });
+  }, [m]);
+
+  useEffect(() => {
+    const away = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) closeMenu(false); };
+    const close = () => closeMenu(false);
+    window.addEventListener('pointerdown', away, true);
+    window.addEventListener('resize', close);
+    window.addEventListener('blur', close);
+    window.addEventListener('wheel', close, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', away, true);
+      window.removeEventListener('resize', close);
+      window.removeEventListener('blur', close);
+      window.removeEventListener('wheel', close);
+    };
+  }, []);
+
+  // Keys in the menu never reach the editor shortcuts (no nudge, no delete, no mode switch).
+  const onKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    e.stopPropagation();
+    const list = enabled();
+    const i = list.indexOf(document.activeElement as HTMLButtonElement);
+    const to = (k: number) => { e.preventDefault(); list[(k + list.length) % list.length]?.focus(); };
+    if (e.key === 'ArrowDown') to(i + 1);
+    else if (e.key === 'ArrowUp') to(i < 0 ? list.length - 1 : i - 1);
+    else if (e.key === 'Home') to(0);
+    else if (e.key === 'End') to(list.length - 1);
+    else if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); closeMenu(); }
+  };
+
+  return (
+    <div ref={ref} className="bn-menu" role="menu" aria-label={m.label} style={{ left: m.x, top: m.y, visibility: 'hidden' }}
+      onKeyDown={onKey} onContextMenu={(e) => e.preventDefault()}>
+      {m.items.map((it, i) => (it === 'sep'
+        ? <div key={i} className="bn-menu-sep" role="separator" />
+        : (
+          <button key={i} type="button" role="menuitem" className="bn-menu-item" data-danger={it.danger ? 'true' : undefined}
+            disabled={it.disabled} onClick={() => { closeMenu(); it.onSelect(); }}>
+            <span>{it.label}</span>
+            {it.shortcut ? <kbd aria-hidden="true">{it.shortcut}</kbd> : null}
+          </button>
+        )))}
+    </div>
+  );
+}
+=== src/ui/confirm.tsx
+import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useId, useRef, useSyncExternalStore } from 'react';
+
+export interface ConfirmOptions {
+  title: string;
+  /** What happens, what is affected, and whether it can be undone. */
+  message?: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  /** Destructive: red confirm button. */
+  danger?: boolean;
+}
+
+interface Pending extends ConfirmOptions { id: number; resolve: (ok: boolean) => void; back: HTMLElement | null }
+let pending: Pending | null = null;
+let seq = 0;
+const subs = new Set<() => void>();
+const emit = (): void => { subs.forEach((f) => f()); };
+const subscribe = (f: () => void): (() => void) => { subs.add(f); return () => { subs.delete(f); }; };
+
+/** BANNR's own confirm popup. Resolves true when confirmed, false when cancelled. */
+export function confirmAction(opts: ConfirmOptions): Promise<boolean> {
+  if (pending) pending.resolve(false);
+  const a = document.activeElement;
+  return new Promise<boolean>((resolve) => {
+    pending = { ...opts, id: ++seq, resolve, back: a instanceof HTMLElement && a !== document.body ? a : null };
+    emit();
+  });
+}
+
+function finish(ok: boolean): void {
+  const p = pending;
+  if (!p) return;
+  pending = null;
+  emit();
+  p.resolve(ok);
+  if (p.back && p.back.isConnected) p.back.focus({ preventScroll: true });
+}
+
+/** Mount once (main.tsx). */
+export function ConfirmHost() {
+  const p = useSyncExternalStore(subscribe, () => pending);
+  return p ? <ConfirmDialog key={p.id} p={p} /> : null;
+}
+
+function ConfirmDialog({ p }: { p: Pending }) {
+  const id = useId();
+  const box = useRef<HTMLDivElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
+  // Cancel has focus, so a stray Enter never confirms a destructive action.
+  useEffect(() => { cancel.current?.focus(); }, []);
+  const onKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    e.stopPropagation();
+    if (e.key === 'Escape') { e.preventDefault(); finish(false); return; }
+    if (e.key !== 'Tab') return;
+    const list = Array.from(box.current?.querySelectorAll<HTMLButtonElement>('button') ?? []);
+    const first = list[0];
+    const last = list[list.length - 1];
+    if (!first || !last) return;
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  };
+  return (
+    <div className="modal-backdrop bn-confirm-backdrop" onPointerDown={(e) => { if (e.target === e.currentTarget) finish(false); }}>
+      <div ref={box} className="modal bn-confirm" role="alertdialog" aria-modal="true" aria-labelledby={`${id}t`}
+        aria-describedby={p.message ? `${id}m` : undefined} onKeyDown={onKey}>
+        <h1 id={`${id}t`}>{p.title}</h1>
+        {p.message ? <p id={`${id}m`}>{p.message}</p> : null}
+        <div className="modal-actions">
+          <button ref={cancel} type="button" className="secondary" onClick={() => finish(false)}>{p.cancelLabel ?? 'Cancel'}</button>
+          <button type="button" className={p.danger ? 'secondary bn-danger' : 'primary'} onClick={() => finish(true)}>
+            {p.confirmLabel ?? 'OK'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+=== src/editor/panels/SizesPanel.tsx
+import { confirmAction } from '@/ui/confirm';
+import { useState } from 'react';
+import type { ID, Project } from '@/model/types';
+import { regenerateFromMaster, removeSize } from '../sizes';
+import { SizeFitBadge } from '../componentPanel/FitNotice';
+import { useEditorStore } from '../store/editorStore';
+import { AddSizesDialog } from './AddSizesDialog';
+
+export function SizesPanel({ project, activeSizeId }: { project: Project; activeSizeId: ID }) {
+  const setActiveSize = useEditorStore((s) => s.setActiveSize);
+  const [adding, setAdding] = useState(false);
+  const [menu, setMenu] = useState<ID | null>(null);
+
+  return (
+    <div className="sizes">
+      <div className="layers-head">
+        <h2>Sizes</h2>
+        <button className="mini" title="Add standard or custom sizes" onClick={() => setAdding(true)}>+ Add</button>
+      </div>
+      <ul className="size-list">
+        {project.sizes.map((s) => {
+          const isMaster = s.id === project.masterSizeId;
+          const dims = `${s.width}×${s.height}`;
+          return (
+            <li key={s.id} className="size-row">
+              <button
+                className="size-btn"
+                aria-pressed={s.id === activeSizeId}
+                onClick={() => setActiveSize(s.id)}
+                title={isMaster ? 'Master size (always 480×480). Other sizes are generated from it.' : s.label}
+              >
+                {dims}
+                {isMaster && <span className="tag">master</span>}
+                <SizeFitBadge size={s} />
+              </button>
+              {!isMaster && (
+                <button
+                  className="mini size-more"
+                  aria-label={`Options for ${dims}`}
+                  aria-expanded={menu === s.id}
+                  onClick={() => setMenu(menu === s.id ? null : s.id)}
+                >
+                  ⋯
+                </button>
+              )}
+              {!isMaster && menu === s.id && (
+                <div className="size-menu" role="menu" onMouseLeave={() => setMenu(null)}>
+                  <button
+                    role="menuitem"
+                    onClick={() => {
+                      setMenu(null);
+                      void confirmAction({
+                        title: `Replace the ${dims} layout?`,
+                        message: 'It is replaced with a fresh copy of the master. You can undo this with Ctrl/Cmd+Z.',
+                        confirmLabel: 'Replace layout', danger: true,
+                      }).then((ok) => { if (ok) regenerateFromMaster(s.id); });
+                    }}
+                  >
+                    Regenerate from master
+                  </button>
+                  <button
+                    role="menuitem"
+                    className="danger"
+                    title="Undo with Ctrl/Cmd+Z"
+                    onClick={() => { removeSize(s.id); setMenu(null); }}
+                  >
+                    Delete size
+                  </button>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {adding && <AddSizesDialog project={project} onClose={() => setAdding(false)} />}
+    </div>
+  );
+}
+=== types.ts ElementBase
+154:export interface ElementBase {
+155-  id: ID;
+156-  name: string;
+157-  x: number;
+158-  y: number;
+159-  width: number;
+160-  height: number;
+161-  rotation: number; // degrees
+162-  opacity: number;  // 0..1
+163-  zIndex: number;
+164-  locked: boolean;
+165-  hidden: boolean;
+166-  placeholder?: PlaceholderRole;
+167-  animation: ElementAnimation;
+168-}
+169-
+170-export interface TextElement extends ElementBase {
+171-  type: 'text';
+172-  text: string;
+173-  textStyle: TextStyle;
+174-  box?: BoxStyle;
+175-}
+176-
+=== factories.ts cloneElement
+153:export function cloneElement(el: BannerElement): BannerElement {
+154-  const copy = structuredClone(el);
+155-  copy.id = newId('e');
+156-  if (copy.type === 'group') copy.children = copy.children.map((c) => cloneElement(c));
+157-  return copy;
+158-}
+159-
+160-/** Duplicate keeps the original platform (it's a copy, not a new project). */
+161-export function cloneProject(src: Project, opts: { name?: string; clock?: Clock } = {}): Project {
+162-  const now = (opts.clock ?? systemClock)();
+163-  const idMap = new Map<ID, ID>();
+164-  const sizes: Size[] = src.sizes.map((s) => {
+165-    const id = newId('s');
+166-    idMap.set(s.id, id);
+167-    return { ...structuredClone(s), id, elements: s.elements.map((e) => cloneElement(e)) };
+=== adapt.ts
+105-}
+106-
+107-/** A new size generated from the master layout. The master itself is never changed. */
+108-export function adaptSize(master: Size, width: number, height: number): Size {
+109-  return createSize(width, height, {
+110-    background: structuredClone(master.background),
+111-    border: { ...master.border },
+112-    animationSettings: { ...master.animationSettings },
+113:    elements: master.elements.map((el) => adaptElement(el, master, { width, height })),
+114-    derivedFrom: master.id,
+115-  });
+116-}
+117-
+118-/** An empty size that keeps the master's background, border and animation settings. */
+119-export function blankSize(master: Size | undefined, width: number, height: number): Size {
+120-  return createSize(width, height, master
+121-    ? {
+=== sizes.ts
+  }
+  return true;
+}
+
+/** Replaces a size's layout and background with a fresh adaptation of the master (undoable). */
+export function regenerateFromMaster(id: ID): void {
+  const st = useEditorStore.getState();
+  const p = st.project;
+  if (!p) return;
+  const master = masterOf(p);
+  const target = p.sizes.find((s) => s.id === id);
+  if (!master || !target || master.id === id) return;
+  const fresh = withComponentMins(adaptSize(master, target.width, target.height));
+  st.update((d) => {
+    const s = d.sizes.find((x) => x.id === id);
+    if (!s) return;
+    s.elements = fresh.elements;
+    s.background = fresh.background;
+    s.derivedFrom = master.id;
+  });
+  st.select([]);
+}
+=== renderBanner.ts
+  };
+  const elementCss: string[] = [];
+  const components = new Set<string>();
+  const ctx: RenderContext = {
+    size, animation: engine, css: elementCss, components, componentMode: options.componentMode ?? 'live', resolveAsset,
+  };
+
+  const fontCss = fontFaceCss(project, collectFontFamilies(size.elements), resolveAsset);
+  const bg = size.background;
+  const bgLayers = [
+    bg.image ? `url("${cssUrl(resolveAsset(bg.image.assetId))}") center/${bg.image.fit} no-repeat` : undefined,
+    paintCss(bg.fill),
+  ].filter((v): v is string => Boolean(v));
+
+  const elementsHtml = renderElements(size.elements, ctx);
+  const defs = [...components].sort().map((t) => getComponent(t)).filter((d): d is ComponentDefinition => d !== undefined);
+  const hasBorder = size.border.enabled && size.border.width > 0;
+=== menu users
+src/editor/canvas/EditorCanvas.tsx:1:import { openLayerMenu } from '../layerMenu';
+src/editor/canvas/EditorCanvas.tsx:66:  const baseSize = base;
+src/editor/panels/LayersPanel.tsx:1:import { openLayerMenu } from '../layerMenu';
