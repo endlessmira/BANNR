@@ -32,25 +32,33 @@ describe('scratch render', () => {
 });
 
 describe('wipe render', () => {
-  it('needs both images, starts at the start position, labels and handle optional', () => {
+  it('needs both images, starts at the start position, handle optional, no labels', () => {
     expect(schemaIssues(wipe)).toEqual([]);
     expect(missingSlots(wipe, {})).toEqual(['Before image', 'After image']);
     const html = wipe.render(defaultProps(wipe), {}, ctx).html;
-    expect(html).toContain('data-o="v" data-st="wipe" style="--p:50%"');
-    expect(count(html, 'data-lb="')).toBe(2);
-    expect(html).toContain('<span class="bwp-h">⇔</span>');
-    const off = wipe.render(resolveProps(wipe, { showLabels: false, showHandle: false, orientation: 'h', start: 30 }), {}, ctx).html;
-    expect(count(off, 'data-lb="')).toBe(0);
+    expect(html).toContain('data-o="v" data-hi="arrows" data-hs="circle" data-ctl="drag" style="--p:50%"');
+    expect(html).not.toContain('bwp-lb');
+    expect(count(html, 'class="bwp-h"')).toBe(1);
+    const off = wipe.render(resolveProps(wipe, { showHandle: false, orientation: 'h', start: 30 }), {}, ctx).html;
     expect(off).not.toContain('bwp-h');
-    expect(off).toContain('data-o="h" data-st="wipe" style="--p:30%"');
+    expect(off).toContain('data-o="h"');
+    expect(off).toContain('style="--p:30%"');
+    const side = wipe.render(resolveProps(wipe, { handleIcon: 'side-arrows' }), {}, ctx).html;
+    expect(count(side, '<svg')).toBe(2);
   });
 
-  it('presets: glowing wipe and the 50:50 box with a play handle', () => {
+  it('presets: glowing wipe, and the 50:50 box with a pulsing play handle; old "box" style still works', () => {
     expect(wipe.render(resolveProps(wipe, {}, 'wipe'), {}, ctx).css).toContain('box-shadow:0 0 12px 3px #ffffff');
     const box = resolveProps(wipe, {}, 'box');
     expect(box.autoPlay).toBe(true);
-    expect(wipe.render(box, {}, ctx).html).toContain('<span class="bwp-h">▶</span>');
-    expect(wipe.backupState(box, {}, ctx).html).toBe(wipe.render(box, {}, ctx).html);
+    const html = wipe.render(box, {}, ctx).html;
+    expect(html).toContain('data-hi="play"');
+    expect(html).toContain('data-pulse=""');
+    expect(wipe.backupState(box, {}, ctx).html).toBe(html);
+    const old = resolveProps(wipe, { style: 'box' });
+    expect([old.handleIcon, old.handlePulse]).toEqual(['play', true]);
+    expect(Object.keys(defaultProps(wipe))).not.toContain('style');
+    expect(Object.keys(defaultProps(wipe))).not.toContain('showLabels');
   });
 });
 
