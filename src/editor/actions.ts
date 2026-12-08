@@ -3,14 +3,17 @@ import type { BannerElement, ID, Size } from '@/model/types';
 import { type AlignMode, aabb, alignDelta, distributeDeltas, unionRect } from './geometry';
 import { type SizeMutator, mutateSize } from './mutate';
 import { findSize } from './ops';
+import { currentPage, pageView } from '@/model/pages';
 import { type UpdateOptions, useEditorStore } from './store/editorStore';
 
 type Delta = { dx: number; dy: number };
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
+/** The active size, holding only the page being edited. */
 function activeSize(): Size | undefined {
   const s = useEditorStore.getState();
-  return s.project ? findSize(s.project, s.activeSizeId) : undefined;
+  const size = s.project ? findSize(s.project, s.activeSizeId) : undefined;
+  return size ? pageView(size, currentPage(size, s.activePageId)) : undefined;
 }
 
 function edit(fn: SizeMutator, opts?: UpdateOptions): void {
@@ -94,6 +97,7 @@ function insertCopies(size: Size, source: readonly BannerElement[], offset: numb
       c.zIndex = z + 1 + i;
       c.locked = false;
       c.hidden = false;
+      delete c.pageId; // lands on the page being edited
       return c;
     });
   edit((s) => { s.elements.push(...copies); });

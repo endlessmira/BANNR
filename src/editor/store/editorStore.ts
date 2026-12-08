@@ -2,6 +2,7 @@ import { type Draft, produce } from 'immer';
 import { create } from 'zustand';
 import type { BannerElement, ID, Project } from '@/model/types';
 import { findElement, findSize, removeElements } from '../ops';
+import { claimLayers } from '@/model/pages';
 
 export const HISTORY_LIMIT = 100;
 /** Updates with the same coalesceKey inside this window merge into one undo step (e.g. a drag). */
@@ -12,6 +13,8 @@ export interface UpdateOptions { coalesceKey?: string }
 interface EditorData {
   project: Project | null;
   activeSizeId: ID | null;
+  /** The page being edited (null = the first page). */
+  activePageId: ID | null;
   selection: ID[];
   /** Undo history: immutable snapshots. Immer's structural sharing keeps them cheap. */
   past: Project[];
@@ -30,6 +33,7 @@ interface EditorActions {
   undo(): void;
   redo(): void;
   setActiveSize(sizeId: ID): void;
+  setActivePage(pageId: ID | null): void;
   select(ids: ID[], mode?: 'replace' | 'toggle'): void;
   deleteSelection(): void;
   markSaved(revision: number): void;
@@ -38,7 +42,7 @@ interface EditorActions {
 export type EditorState = EditorData & EditorActions;
 
 const EMPTY: EditorData = {
-  project: null, activeSizeId: null, selection: [], past: [], future: [],
+  project: null, activeSizeId: null, activePageId: null, selection: [], past: [], future: [],
   revision: 0, savedRevision: 0, lastKey: null, lastAt: 0,
 };
 
@@ -60,9 +64,10 @@ export function createEditorStore(now: () => number = Date.now) {
     close: () => set({ ...EMPTY }),
 
     update: (recipe, opts = {}) => {
-      const { project, lastKey, lastAt } = get();
+      const { project, lastKey, lastAt, activeSizeId, activePageId } = get();
       if (!project) return;
-      const changed = produce(project, recipe);
+      // New layers (paste, uploads, components, toolbar) land on the page being edited.
+      const changed = produce(project, (d) => { recipe(d); claimLayers(d as Project, project, activeSizeId, activePageId); });
       if (changed === project) return; // no-op: no history entry
       const t = now();
       const key = opts.coalesceKey ?? null;
@@ -115,8 +120,10 @@ export function createEditorStore(now: () => number = Date.now) {
 
     setActiveSize: (sizeId) => {
       const p = get().project;
-      if (p && p.sizes.some((s) => s.id === sizeId)) set({ activeSizeId: sizeId, selection: [] });
+      if (p && p.sizes.some((s) => s.id === sizeId)) set({ activeSizeId: sizeId, activePageId: null, selection: [] });
     },
+
+    setActivePage: (pageId) => set({ activePageId: pageId, selection: [] }),
 
     select: (ids, mode = 'replace') =>
       set((s) => {

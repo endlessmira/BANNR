@@ -1,3 +1,4 @@
+import { pageElements } from '@/model/pages';
 import { getComponent } from '@/components/registry';
 import type { ComponentDefinition } from '@/components/types';
 import type { ID, Project, Size } from '@/model/types';
@@ -88,14 +89,16 @@ export function renderFragment(
     size, animation: engine, css: elementCss, components, componentMode: options.componentMode ?? 'live', resolveAsset,
   };
 
-  const fontCss = fontFaceCss(project, collectFontFamilies(size.elements), resolveAsset);
+  // Pages: until page switching exists (pages part 2), the banner shows the first page only.
+  const shown = pageElements(size, size.pages?.[0]?.id ?? null);
+  const fontCss = fontFaceCss(project, collectFontFamilies(shown), resolveAsset);
   const bg = size.background;
   const bgLayers = [
     bg.image ? `url("${cssUrl(resolveAsset(bg.image.assetId))}") center/${bg.image.fit} no-repeat` : undefined,
     paintCss(bg.fill),
   ].filter((v): v is string => Boolean(v));
 
-  const elementsHtml = renderElements(size.elements, ctx);
+  const elementsHtml = renderElements(shown, ctx);
   const defs = [...components].sort().map((t) => getComponent(t)).filter((d): d is ComponentDefinition => d !== undefined);
   const hasBorder = size.border.enabled && size.border.width > 0;
 

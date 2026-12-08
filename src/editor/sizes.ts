@@ -82,6 +82,8 @@ export function regenerateFromMaster(id: ID): void {
     const s = d.sizes.find((x) => x.id === id);
     if (!s) return;
     s.elements = fresh.elements;
+    if (fresh.pages) s.pages = fresh.pages;
+    else delete s.pages;
     s.background = fresh.background;
     s.derivedFrom = master.id;
   });

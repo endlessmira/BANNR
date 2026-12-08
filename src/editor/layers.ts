@@ -3,6 +3,7 @@ import type { BannerElement, GroupElement, ID, Size } from '@/model/types';
 import { aabb, normalizeAngle, unionRect } from './geometry';
 import { mutateSize } from './mutate';
 import { findElement, findSize } from './ops';
+import { currentPage, onPage, pageView } from '@/model/pages';
 import { type UpdateOptions, useEditorStore } from './store/editorStore';
 
 const r2 = (n: number): number => Math.round(n * 100) / 100;
@@ -22,13 +23,16 @@ function restack(size: Size, ordered: BannerElement[]): void {
 }
 
 function editActive(fn: (size: Size) => void, opts?: UpdateOptions): void {
-  const { activeSizeId, update } = useEditorStore.getState();
-  if (activeSizeId) update((d) => mutateSize(d, activeSizeId, fn), opts);
+  const { activeSizeId, activePageId, update } = useEditorStore.getState();
+  // Only the page being edited: reordering never mixes layers of different pages.
+  if (activeSizeId) update((d) => mutateSize(d, activeSizeId, (s) => onPage(s, currentPage(s, activePageId), fn)), opts);
 }
 
+/** The active size, holding only the page being edited. */
 function activeSize(): Size | undefined {
   const s = useEditorStore.getState();
-  return s.project ? findSize(s.project, s.activeSizeId) : undefined;
+  const size = s.project ? findSize(s.project, s.activeSizeId) : undefined;
+  return size ? pageView(size, currentPage(size, s.activePageId)) : undefined;
 }
 
 /** Moves a top-level layer to a stack index (0 = bottom). Used by drag-and-drop in the Layers panel. */
@@ -142,6 +146,9 @@ export function releaseChildren(g: GroupElement): BannerElement[] {
     k.rotation = normalizeAngle(c.rotation + g.rotation);
     k.opacity = Math.round(c.opacity * g.opacity * 1000) / 1000;
     k.hidden = c.hidden || g.hidden;
+    // Released layers stay on the group's page.
+    if (g.pageId !== undefined) k.pageId = g.pageId;
+    else delete k.pageId;
     return k;
   });
 }

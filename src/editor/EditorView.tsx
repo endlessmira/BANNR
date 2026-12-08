@@ -1,5 +1,5 @@
 import { AssetUrlsContext } from './assetUrlsContext';
-import { type CSSProperties, type DragEvent, type ReactNode, useCallback, useEffect, useState } from 'react';
+import { type CSSProperties, type DragEvent, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { BannerPreview, type PlayState, type SeekRequest } from '@/app/components/BannerPreview';
 import { ExportDialog } from '@/export/ExportDialog';
 import { KbCounter } from '@/export/KbCounter';
@@ -18,6 +18,8 @@ import { useEditorShortcuts } from './hooks/useEditorShortcuts';
 import { useElementSize } from './hooks/useElementSize';
 import { findElement, findSize } from './ops';
 import { LayersPanel } from './panels/LayersPanel';
+import { PagesBar } from './panels/PagesBar';
+import { currentPage, pageView, projectPageView } from '@/model/pages';
 import { PropertiesPanel } from './panels/PropertiesPanel';
 import { SizesPanel } from './panels/SizesPanel';
 import { PreviewControls } from './PreviewControls';
@@ -42,6 +44,7 @@ function ZoomBox({ width, height, zoom, children }: { width: number; height: num
 export function EditorView({ onExit }: { onExit: () => void }) {
   const project = useEditorStore((s) => s.project);
   const activeSizeId = useEditorStore((s) => s.activeSizeId);
+  const activePageId = useEditorStore((s) => s.activePageId);
   const selection = useEditorStore((s) => s.selection);
   const select = useEditorStore((s) => s.select);
   const saveStatus = useAutosave();
@@ -121,8 +124,19 @@ export function EditorView({ onExit }: { onExit: () => void }) {
     };
   }, [mode, changeMode]);
 
+  // The page being edited: the canvas, Layers, Timeline and Properties only see its layers.
+  const pageState = useMemo(() => {
+    const sz = project ? findSize(project, activeSizeId) : undefined;
+    if (!project || !sz) return null;
+    const pid = currentPage(sz, activePageId);
+    return { pageId: pid, view: pageView(sz, pid), project: projectPageView(project, sz.id, pid) };
+  }, [project, activeSizeId, activePageId]);
+
   const size = project ? findSize(project, activeSizeId) : undefined;
   if (!project || !size) return null;
+  const pageId = pageState?.pageId ?? null;
+  const view = pageState?.view ?? size;
+  const viewProject = pageState?.project ?? project;
 
   const fit = stage.width > 0 && stage.height > 0
     ? Math.max(0.1, Math.min(1, (stage.width - FIT_MARGIN) / size.width, (stage.height - FIT_MARGIN) / size.height))
@@ -130,7 +144,7 @@ export function EditorView({ onExit }: { onExit: () => void }) {
   const zoom = zoomMode === 'fit' ? Math.floor(fit * 50) / 50 : zoomMode;
 
   const selected = selection
-    .map((id) => findElement(size.elements, id))
+    .map((id) => findElement(view.elements, id))
     .filter((el): el is BannerElement => el !== undefined);
   const editableCount = selected.filter((el) => !el.locked).length;
 
@@ -175,7 +189,8 @@ export function EditorView({ onExit }: { onExit: () => void }) {
       <main className="workspace" style={{ '--rp': `${panel.width}px` } as CSSProperties}>
         <aside className="panel">
           <SizesPanel project={project} activeSizeId={size.id} />
-          <LayersPanel size={size} />
+          <PagesBar size={size} pageId={pageId} />
+          <LayersPanel size={view} />
           <details className="shortcuts">
             <summary>Keyboard shortcuts</summary>
             <div className="hint">
@@ -216,7 +231,7 @@ export function EditorView({ onExit }: { onExit: () => void }) {
               />
             ) : (
               <PreviewControls
-                size={size}
+                size={view}
                 playState={playState}
                 onToggle={() => setPlayState((p) => (p === 'playing' ? 'paused' : 'playing'))}
                 onRestart={restart}
@@ -224,10 +239,10 @@ export function EditorView({ onExit }: { onExit: () => void }) {
             )}
             <ZoomBox width={size.width} height={size.height} zoom={zoom}>
               {mode === 'edit' ? (
-                <EditorCanvas project={project} sizeId={size.id} assetUrls={assetUrls} zoom={zoom} />
+                <EditorCanvas project={viewProject} sizeId={size.id} assetUrls={assetUrls} zoom={zoom} />
               ) : (
                 <BannerPreview
-                  project={project}
+                  project={viewProject}
                   sizeId={size.id}
                   assetUrls={assetUrls}
                   onTestClick={onTestClick}
@@ -256,14 +271,14 @@ export function EditorView({ onExit }: { onExit: () => void }) {
               </div>
             )}
           </section>
-          <Timeline size={size} mode={mode} onSeek={onSeek} />
+          <Timeline size={view} mode={mode} onSeek={onSeek} />
         </div>
 
         <div className="rp-handle" role="separator" aria-orientation="vertical" aria-label="Resize the properties panel"
           title="Drag to resize · double-click to reset" onPointerDown={panel.start} onDoubleClick={panel.reset} />
         <aside className="panel panel-right">
           <PanelBar />
-          <AssetUrlsContext.Provider value={assetUrls}><PropertiesPanel size={size} selected={selected} onUpload={onUpload} /></AssetUrlsContext.Provider>
+          <AssetUrlsContext.Provider value={assetUrls}><PropertiesPanel size={view} selected={selected} onUpload={onUpload} /></AssetUrlsContext.Provider>
         </aside>
       </main>
     </div>

@@ -1,0 +1,7 @@
+/* Pages bar (left panel, between Sizes and Layers). Selected tab: the one "selected" look (selected.css). */
+.pages{padding-bottom:6px}
+.page-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:0 12px 4px}
+.page-tab{min-height:26px;padding:3px 10px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--text);font:inherit;font-size:12px;cursor:pointer}
+.page-tab:hover{border-color:var(--amber)}
+.page-tab[aria-selected="true"]{background:var(--selection);color:var(--ink);box-shadow:inset 0 -2px 0 var(--amber)}
+.page-tab-input{width:96px;min-height:26px;font-size:12px}

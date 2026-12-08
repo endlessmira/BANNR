@@ -40,6 +40,9 @@ export interface ProjectSettings {
 
 /* ───────────── Size / Artboard ───────────── */
 
+/** A page of a size: its own set of layers (see model/pages.ts). */
+export interface Page { id: ID; name: string }
+
 export interface Size {
   id: ID;
   width: number;
@@ -51,6 +54,8 @@ export interface Size {
   animationSettings: AnimationSettings;
   /** Set when generated from the master size. */
   derivedFrom?: ID;
+  /** Pages, each with its own layers (BannerElement.pageId). Missing = one page. */
+  pages?: Page[];
   /** This size's own click-through URL. Missing or empty = the project's landing URL. */
   landingUrl?: string;
 }
@@ -164,6 +169,8 @@ export interface ElementBase {
   locked: boolean;
   hidden: boolean;
   placeholder?: PlaceholderRole;
+  /** The page this layer is on (top-level layers only). Missing = the size's first page. */
+  pageId?: ID;
   animation: ElementAnimation;
 }
 

@@ -4,6 +4,7 @@ import { MOD, openMenu } from '@/ui/menu';
 import { copySelection, cutSelection, duplicateSelection, paste } from './actions';
 import { arrange, groupSelection, toggleLayer, ungroupSelection } from './layers';
 import { useEditorStore } from './store/editorStore';
+import { pageCopyItems } from './pages';
 
 /** Right-click on a layer (canvas or Layers panel). Selects it first if it is not part of the selection. */
 export function openLayerMenu(e: ReactMouseEvent, el: BannerElement, opts: { rename?: () => void } = {}): void {
@@ -17,6 +18,7 @@ export function openLayerMenu(e: ReactMouseEvent, el: BannerElement, opts: { ren
     { label: 'Cut', shortcut: `${MOD}X`, onSelect: () => { cutSelection(); } },
     { label: 'Paste', shortcut: `${MOD}V`, onSelect: () => { paste(); } },
     { label: 'Duplicate', shortcut: `${MOD}D`, onSelect: () => { duplicateSelection(); } },
+    ...pageCopyItems(),
     'sep',
     ...(opts.rename && n === 1 ? [{ label: 'Rename', onSelect: opts.rename }] : []),
     { label: el.hidden ? 'Show' : 'Hide', onSelect: () => toggleLayer(el.id, 'hidden') },

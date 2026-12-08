@@ -104,15 +104,21 @@ export function adaptElement(el: BannerElement, from: Dimensions, to: Dimensions
   return c;
 }
 
-/** A new size generated from the master layout. The master itself is never changed. */
+/** A new size generated from the master layout. The master itself is never changed. Pages are copied too. */
 export function adaptSize(master: Size, width: number, height: number): Size {
-  return createSize(width, height, {
+  const out = createSize(width, height, {
     background: structuredClone(master.background),
     border: { ...master.border },
     animationSettings: { ...master.animationSettings },
-    elements: master.elements.map((el) => adaptElement(el, master, { width, height })),
+    elements: master.elements.map((el) => {
+      const a = adaptElement(el, master, { width, height });
+      if (el.pageId !== undefined) a.pageId = el.pageId;
+      return a;
+    }),
     derivedFrom: master.id,
   });
+  if (master.pages) out.pages = structuredClone(master.pages);
+  return out;
 }
 
 /** An empty size that keeps the master's background, border and animation settings. */
