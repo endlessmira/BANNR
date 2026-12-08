@@ -84,6 +84,7 @@ const PAGES_FN = String.raw`function (cfg) {
     }
     var a = pages[cur], b = pages[n], d = cfg.t !== 'none' && !still ? cfg.d : 0;
     b.setAttribute('data-on', '');
+    if (bannr.pageShown) bannr.pageShown(b);
     if (d > 0) {
       a.classList.add('bnp-out'); b.classList.add('bnp-in');
       tm = setTimeout(function () {
@@ -95,12 +96,20 @@ const PAGES_FN = String.raw`function (cfg) {
     bannr.track('page_' + (n + 1));
   }
   function find(p) {
+    if (p === '' || p === 'next') return (cur + 1) % pages.length;
     if (typeof p === 'number') return p - 1;
     for (var i = 0; i < cfg.ids.length; i++) if (cfg.ids[i] === p) return i;
     return -1;
   }
   // Switch to a page by number (1 = the first) or id. Nothing happens after the animation limit.
   bannr.page = function (p) { if (!done) show(find(p)); };
+  // On finish (components): after the wait, to the chosen page; an unknown page means the next one.
+  bannr.finish = function (p) {
+    if (!p || p.onFinish !== 'page' || done) return;
+    var n = find(p.finishPage == null ? '' : p.finishPage);
+    if (n < 0) n = (cur + 1) % pages.length;
+    setTimeout(function () { if (!done) show(n); }, Math.max(0, Number(p.finishDelay) || 0) * 1000);
+  };
   function tick() {
     if (done) return;
     var t = now();
@@ -111,6 +120,25 @@ const PAGES_FN = String.raw`function (cfg) {
   }
   window.requestAnimationFrame(tick);
 }`;
+
+/**
+ * Components on a hidden page start when the page appears (their timers and sizes then match what is seen).
+ * Runs after the shared runtime, before the components define themselves. Only with 2+ pages.
+ */
+export const PAGE_MOUNT_JS = String.raw`(function () {
+  var b = window.bannr, def = b && b.define, waiting = [];
+  if (!def) return;
+  b.define = function (type, factory) {
+    def(type, function (el, p) {
+      var pg = el && el.closest ? el.closest('.bannr-page') : null;
+      if (!pg || pg.hasAttribute('data-on')) return factory(el, p);
+      var inst = null, dead = false;
+      waiting.push({ pg: pg, go: function () { if (!dead && !inst) inst = factory(el, p); } });
+      return { destroy: function () { dead = true; if (inst && inst.destroy) inst.destroy(); } };
+    });
+  };
+  b.pageShown = function (pg) { for (var i = 0; i < waiting.length; i++) if (waiting[i].pg === pg) waiting[i].go(); };
+})();`;
 
 /** The page script, with this size's pages, timers, transition and final page. */
 export function pagesJs(size: Size, project: Project): string {

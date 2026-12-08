@@ -2,7 +2,7 @@
 
 Browser-based HTML5 banner builder: drag-and-drop editor, animation, 25 interactive rich media components, and export of ad-server-ready zips for **Adform, CM360, DV360 and The Trade Desk**. Everything runs client-side.
 
-Status: **Phases 1–7 done**, plus two rounds of beta-test fixes. **All verified:** 371 Vitest unit tests (74 files) and 153 Playwright browser tests (88 spec files) passing. Latest work: Components panel regrouped (three columns, one card per component, Cascade removed), one **Add shape** button, **Empty layers**, **drag and drop**, **rounded corners**, simpler carousel arrows (icon only, X / Y and distance in %), **carousel transitions**, and Carousel Set with transparent slides and full-size layers. Everything is committed and pushed.
+Status: **Phases 1–7 done**, plus two rounds of beta-test fixes. **All verified:** 374 Vitest unit tests (75 files) and 154 Playwright browser tests (89 spec files) passing. Latest work: **Pages** (per size: Pages bar, new or duplicated pages, Copy to page, page timers, transitions, Final page after the animation limit, backup = the final page, component **On finish**), Depth Card **Layer bleed** and Pop out of the card, Flip (Angle, Flip on, Auto peek options, no Preset picker), **Lens Reveal** (was Zoom: a lens mask over a hidden image, Lens glow, Reveal time), Hover Reveal (no end screen, end animation, card backs, Flip effect), Animated Gradient (Sweep or a colour loop; the colour fields follow the slider), Card Swipe (no end screen; button size, shape, images and distance). Everything is committed and pushed.
 
 Repository: **https://github.com/endlessmira/BANNR** (branch `main`, remote `origin`).
 
@@ -49,6 +49,13 @@ Repository: **https://github.com/endlessmira/BANNR** (branch `main`, remote `ori
 | Carousel Set layers | Every new slide starts with **one image layer**, **100 × 100 %** by default |
 | Carousel loop | **On by default** (wrap around) |
 | Interact mode | The Preview toggle is named **"Preview / Interact"** |
+| Pages | Per size, each with its own layers; sizes generated from the master copy its pages. New page: empty or a duplicate. Layers: **Copy to page** only (no Move) |
+| Page timers | Per page, **off by default** (Switch after, To). A page without a timer waits for a component's On finish |
+| Final page | **Final page after {limit} s** (default: the last page): the banner switches there at the animation limit and stays. **The backup image always shows it** (no setting) |
+| Page transitions | None, **Fade** (default), Slide left / right / up / down, Flip; 0.5 s by default |
+| On finish | Card Swipe, Scratch, Peel, Lens Reveal, Hover Reveal: None (default) or Switch to page (Next page by default), Wait 1 s. Games later |
+| End screens | Removed from Hover Reveal and Card Swipe (pages replace them). Games keep theirs for now |
+| Component names | Title Case, like the others ("Lens Reveal", "Hover Reveal") |
 
 ## 3. Tech stack
 
@@ -58,19 +65,20 @@ React 18 + TypeScript (strict) + Vite, Zustand + Immer (snapshot undo/redo with 
 
     src/
       app/            shell, dashboard (clients, recent: dashboard/groups.ts), routing (#/p/id), BannerPreview (iframe)
-      model/          types.ts (schema v2), factories, migrations, sizes, adapt, animation, emphasis, fonts, color, landing (URL per size)
-      renderer/       PURE Project JSON to HTML/CSS/JS (renderBanner / renderFragment, renderElement), sanitisers, preview shim
+      model/          types.ts (schema v2), factories, migrations, sizes, adapt, animation, emphasis, fonts, color, landing (URL per size), pages (pages of a size: pageView, claimLayers, timers, final page)
+      renderer/       PURE Project JSON to HTML/CSS/JS (renderBanner / renderFragment, renderElement), sanitisers, preview shim, pages.ts (page markup, CSS and the page script)
       renderer/animation/  engine.ts, static.ts, cssKeyframes.ts (entrance, emphasis, exit)
       editor/         EditorView (layout, Space key, drops), DropOverlay + dropKind + dropFiles (drag and drop),
                       store, canvas, panels, timeline, fonts, assets, componentPanel (settings, slots, emptyImage, fieldGroups,
                       GroupedFields, slotOrder), hooks, imageOptions + png8 (Add image popup, 256-colour PNG),
-                      layerMenu (right-click), assetUrlsContext (thumbnails)
+                      layerMenu (right-click), assetUrlsContext (thumbnails),
+                      pages.ts (page actions), panels/PagesBar.tsx + PagesSection.tsx, componentPanel/PageField.tsx
       export/         adapters/ (one file per platform + registry), links.ts (numbered click tags, wraps every adapter),
                       pipeline.ts, backup.ts, ExportDialog, KbCounter
       validation/     rules.ts (shared checks), components.ts (component checks), links.ts (click tag checks)
       components/     one folder per component + registry.ts, settings.ts, types.ts;
                       shared: three.ts (3D helpers, hint and tap settings), nav.ts (arrows and dots),
-                      transitions.ts (carousel transitions), game.ts, fit.ts, time.ts
+                      transitions.ts (carousel transitions), game.ts, fit.ts, time.ts, finish.ts (On finish)
       ui/             menu.tsx (context menus), confirm.tsx (confirm popups), imageDialog.tsx (Add image popup)
       runtime/        runtime.ts: shared bannr runtime (only included when a size uses components)
       persistence/    repository interfaces + IndexedDB, clients.ts (clients, own database), recent.ts (recently opened)
@@ -148,15 +156,16 @@ Shared runtime (`bannr.*`): `gesture` (tap = under 10 px and 300 ms; a drag neve
 - **Hover Reveal:** Reveal effect Fade, Zoom out or **Flip** (each card turns over in 3D, CSS only; the faces round their own corners, the card is not clipped while it turns). No end screen. When every image is revealed (or after **End anyway after**, 15 s by default), the whole component **fades or slides away** (End animation: fade, left, right, up, down or none; Wait after the last reveal; End animation duration; all in Timing via `row`), then lets clicks through to the click layer (event `end`). Card backs: colour, a **Card back text** switch (on by default: Text on the card backs, Card back text colour), Card corners and one optional **Card back image** (slot `cover`): spread across all cards (positioned per card in px from the grid) or the whole image on each, with its own fit.
 - **Animated Gradient:** the colour fields follow the **Colours** slider (`when` on colorCount; upgradeProps rounds it). **Motion** = Sweep (default, as before: background-position) or **Rotation (colours loop)**: the colours flow along the Angle in an endless loop (1, 2, 3, 1, 2, 3…; Seconds per rotation, Rotations). A square as big as the diagonal (+ 2 px), turned to Angle − 90°, holds `.bc-grad-s`, a strip with the colours twice (`loopGradient`); it moves by half its width (one round), so there is no seam. CSS only. Editor and backup show it still.
 - **Card Swipe:** no end screen and no Background colour. Buttons card: **Button size** (24–120 px; `--bsb`, the stack and gap follow), **Button shape** (circle, rounded, square, pill), **Button distance** (centre to centre, % of the width, default 20 %, at least 4 px apart), **Buttons after the last card** (Fade out, Slide down, Stay; `.bsw-done` + `data-be`) and Button exit duration. Slots **Image for the Like button** / **Image for the Dislike button** (`likeImage`, `dislikeImage`): the image replaces the whole button (no colour, no shadow). After the last card a tap opens the landing page; events unchanged (`swipe_complete`). A voted card gets z-index 140 (above the cards, below the buttons at 150) so it stays on top while it flies away.
-- **Pages (part 1, editor):** `Size.pages` (id, name) and `BannerElement.pageId` on top-level layers; missing = the first page, and a size has no page list until its second page (no migration). `model/pages.ts`: pagesOf, currentPage, pageElements, **pageView** (the size as one page), projectPageView, **claimLayers** (after every store update, layers new to the active size go on `activePageId`; old ones without a page stay on the first), **onPage** (layers.ts edits one page). EditorView passes the page view to the canvas, Layers, Timeline, Properties and preview; actions.ts / layers.ts `activeSize()` return it. `editor/pages.ts`: addPage (empty / duplicate), renamePage, movePage, deletePage, copyToPage, pageCopyItems ("Copy to Page 2" in the layer menu). `PagesBar.tsx` (tabs, + Add, right-click menu, double-click to rename; also in Preview). adaptSize / regenerate copy the pages. Part 3 = component On finish.
-- **Pages (part 2, banner):** 2+ pages render as `.bannr-page` divs (only `[data-on]` shows; display:none restarts a page's CSS animations), plus `.bannr-clock`, a hidden CSS animation as long as the animation limit: the page script (`renderer/pages.ts`, pagesJs) reads its currentTime, so the preview's pause / scrub also pause page timers. **Page timers** per page (`Page.timerOn`, `after` s, `next`; off by default; `pageTimer`), **Transition** (none, fade, slide ×4, flip; `Size.pageSettings`, `pageSettingsOf`), **Final page after {limit} s** (`finalPage`, default the last; the banner switches there at the limit and ignores further switches). **Backup = the final page.** `bannr.page(n)` (number from 1, or page id) for part 3; events `page_2`… The editor preview plays every page from the page being edited (`projectPreviewFrom`, `Size.previewPage`, never saved). UI: `PagesSection.tsx` (size settings, before Animation timing). Components on later pages still start their timers at the banner start (part 3).
+- **Pages (part 1, editor):** `Size.pages` (id, name) and `BannerElement.pageId` on top-level layers; missing = the first page, and a size has no page list until its second page (no migration). `model/pages.ts`: pagesOf, currentPage, pageElements, **pageView** (the size as one page), projectPageView, **claimLayers** (after every store update, layers new to the active size go on `activePageId`; old ones without a page stay on the first), **onPage** (layers.ts edits one page). EditorView passes the page view to the canvas, Layers, Timeline, Properties and preview; actions.ts / layers.ts `activeSize()` return it. `editor/pages.ts`: addPage (empty / duplicate), renamePage, movePage, deletePage, copyToPage, pageCopyItems ("Copy to Page 2" in the layer menu). `PagesBar.tsx` (tabs, + Add, right-click menu, double-click to rename; also in Preview). adaptSize / regenerate copy the pages.
+- **Pages (part 2, banner):** 2+ pages render as `.bannr-page` divs (only `[data-on]` shows; display:none restarts a page's CSS animations), plus `.bannr-clock`, a hidden CSS animation as long as the animation limit: the page script (`renderer/pages.ts`, pagesJs) reads its currentTime, so the preview's pause / scrub also pause page timers. **Page timers** per page (`Page.timerOn`, `after` s, `next`; off by default; `pageTimer`), **Transition** (none, fade, slide ×4, flip; `Size.pageSettings`, `pageSettingsOf`), **Final page after {limit} s** (`finalPage`, default the last; the banner switches there at the limit and ignores further switches). **Backup = the final page.** `bannr.page(n)` (number from 1, or page id) for part 3; events `page_2`… The editor preview plays every page from the page being edited (`projectPreviewFrom`, `Size.previewPage`, never saved). UI: `PagesSection.tsx` (size settings, before Animation timing).
+- **Pages (part 3, On finish):** `FINISH_FIELDS` (components/finish.ts: On finish None / Switch to page, **Switch to** = setting type `page` (page id, '' = next page; `PageField.tsx` lists the active size's pages), Wait before switching) in Card Swipe (last card), Scratch (reveal), Peel (peel_complete), Lens Reveal (reveal_complete), Hover Reveal (end, or reveal_all with End animation None). Runtimes call `bannr.finish(p)` (defined by the page script; unknown page = next; nothing after the limit). `PAGE_MOUNT_JS` (renderer/pages.ts) wraps `bannr.define` so a component on a hidden page starts when the page appears (`bannr.pageShown`). Banner JS order with pages: CORE, engine, RUNTIME_JS, PAGE_MOUNT_JS, component runtimes, MOUNT_JS, page script. Games: later.
 - **Gesture:** cursor (hand, mouse pointer, finger dot, touch ring) with fill and **outside** stroke (paint-order), size, shadow. Gestures: tap, double tap, swipe left/right (starts on the right), swipe up/down, one-way swipes, drag A to B, scratch, circle, **hover** (left and right, no press). Repeats, then a Pause during which it **fades out (0.25 s) and reappears at the start position** (no fade if Pause is 0); easing; appear after; stop after (max 30 s). Movement size = % of the banner's shorter side. Hide when: hover or touch (default), touch or click, never. Ripple (off by default), label, optional in backup. Presets: Tap, Swipe, Swipe up and down, Scratch, Drag, Peel, Rotate, Hover; one "Gesture" card. Never captures the pointer.
 
 ## 8. Delivery workflow and pitfalls
 
 Full rules: **BANNR-PATCH-GUIDE.md**. In short:
 
-- Larger changes come as **bash update scripts inside an HTML artifact** (script in a textarea, Download/Copy buttons, "✔ Complete" check on the last line `exit $STATUS`). Small fixes come as a `cat > .bannr-fix.cjs` Node patch (or a `node -e` one-liner) pasted into Git Bash.
+- Larger changes come as **bash update scripts inside an HTML artifact** (script in a textarea, Download/Copy buttons, "✔ Complete" check on the last line `exit $STATUS`). Small fixes come as a `cat > .bannr-fix.cjs` Node patch (never a `node -e` one-liner: Git Bash expands `!` inside double quotes) pasted into Git Bash.
 - **The Download button is often blocked inside the chat.** The user copies the artifact's HTML into a local `setup-NAME.html`, opens it in the browser and downloads from there.
 - **Long replies can time out** (it happened once). Split big work into parts, each installable and testable on its own.
 - **Artifact rules:**
@@ -177,7 +186,7 @@ Full rules: **BANNR-PATCH-GUIDE.md**. In short:
   - Work out expected pixel values from the settings: e.g. Gesture Movement size 40% on a 300×250 banner = 100 px total = 50 px each way (not 40 px).
   - **Tests that check defaults** (sample layers, counts, sizes) must change with the defaults (e.g. `carouselset.test.ts` counted 6 layers).
   - **Fake DOMs** in unit tests only do what they implement: the tilt test's fake document doesn't forward events, so runtimes that need page-wide events listen on the element too.
-  - Tell the user the expected test totals after each change (now **371 unit, 153 browser**).
+  - Tell the user the expected test totals after each change (now **374 unit, 154 browser**).
 - **Reading the repo:** `raw.githubusercontent.com/endlessmira/BANNR/main/PATH` works; github.com tree / search / commit pages and api.github.com are blocked, so ask the user for `ls` or `git ls-files` output.
 - **Line endings:** Windows CRLF breaks bash. Downloading avoids it; when pasting, set VS Code to LF.
 - **No `!` in `node -e "…"`:** Git Bash treats `!` in double quotes as history expansion ("event not found"). Use a `cat > .bannr-fix.cjs <<'EOF'` file instead.
@@ -255,6 +264,12 @@ Built from the Design Manual (`BANNR-Design-System.html`). Patches followed `BAN
   - `getByLabel` also matches non-form elements such as layer names, so use `getByRole`.
   - **Slider settings:** the slider has the setting's name (`getByRole('slider', { name: 'Bleed amount' })`); its number box adds "value" (`spinbutton` "Bleed amount value").
 - **Long chats** hit image limits. Start a new chat with a handover after pushing.
+- **Files the fetch tool will not quote** word for word (runtime.ts, peel/index.ts, ComponentSettings.tsx, parts of PropertiesPanel.tsx): ask for `cat` / `grep -n -A` output, or patch by a pattern that must match exactly once (count it, `exit 1` otherwise).
+- **Big features:** agree the design first, split into parts that install and test on their own, and ask for one context bundle (`{ cat ...; grep ...; } > bannr-NAME-context.txt`).
+- **Safety greps** match only markers the change owns (CSS classes like `bsw-end`, new function names), never shared labels: "Cover colour" also exists in Scratch. Exclude every file the same script writes or edits, including tests it edited earlier (pages.test.ts).
+- **Placing code by scanning lines:** skip blank lines (`<LoopSettings` had one above it); when unsure, stop and print the grep to run.
+- **Equal z-index:** the later element is drawn on top. Give a leaving card an explicit z-index (Card Swipe uses 140).
+- **Ambiguous wording:** restate the request in one sentence before building (gradient "rotation" meant a colour loop, not a turning gradient).
 
 ## 10. Open items / backlog
 
@@ -268,3 +283,15 @@ Built from the Design Manual (`BANNR-Design-System.html`). Patches followed `BAN
 8. **Small open choices:** no on/off for idle motion on Cube, Orbit, Panorama etc.; a full-banner Lead Form covers the click layer; internal code names still say "loop"; rename Carousel "Product size" to "Slide size"; remove Carousel "Background colour"; hide the Empty button per component; tune transition motion (Windmill swing, Pop overshoot) after testing.
 9. **Check in backup images:** 50:50 SVG handle icons and the text outline (`-webkit-text-stroke`).
 10. **Known limitations:** no dragging layers inside a Carousel Set (fields only); group contents not individually selectable; px bounce heights and slide distances aren't scaled for other sizes; an outside stroke on a full-banner layer is cut off (use the banner border); reduced motion isn't applied to entrance, emphasis and exit; the backup image is the final frame and 3D is drawn flat there; selecting layers under a full-banner Gesture or a full-banner image needs it locked (or use the Layers panel); Image corners don't round Scratch's canvas; with Fit: Contain an image's own corners stay square; an Empty layer PNG keeps its size after the component is resized; old Carousel background images and Carousel Set slide backgrounds stay in saved projects but aren't shown; the open dropdown list is styled only in Chrome/Edge 135+; clicks on 3D items rely on the browser's 3D hit testing (check Safari and Firefox).
+11. **Pages UI review:** the user has UI comments on the Pages bar and the Pages settings. Start the next session with them.
+12. **On finish for games** (Memory, Catch, Slice, Drag and Drop); their end screens stay until then.
+13. **Pages and checks:** the checklist, the Timeline and the animation limits are per size, not per page; page timers and On finish are not counted in the checklist.
+14. **Offered, not built:** Hover Reveal Flip duration (fixed 0.6 s); Animated Gradient band width for the colour loop.
+15. **To check:** the backup image of Lens Reveal (CSS mask) and of a final page with components; the editor canvas ignores `@property`, so the Lens Reveal radius does not animate there (preview and export do).
+
+## 11. Next session
+
+1. Read this note, BANNR-PATCH-GUIDE.md and the files a change touches (raw.githubusercontent.com); ask for `git ls-files src tests` if needed.
+2. Start with the user's **UI comments on Pages** (backlog 11).
+3. Then On finish for the games (backlog 12).
+4. Expected totals before the next change: **374 unit (75 files), 154 browser (89 spec files)**.

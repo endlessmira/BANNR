@@ -41,6 +41,7 @@ export function coerce(f: SettingField, v: unknown): PropValue {
     case 'date':
       return typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v : f.default;
     case 'image':
+    case 'page':
       return typeof v === 'string' ? v : f.default;
     case 'group': {
       const src: readonly unknown[] = Array.isArray(v) ? v : f.default;

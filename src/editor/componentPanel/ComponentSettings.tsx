@@ -1,3 +1,4 @@
+import { PageField } from './PageField';
 import { AssetUrlsContext } from '../assetUrlsContext';
 import {
   type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode,
@@ -120,6 +121,8 @@ function FieldControl({ field, value, onChange, aria, prefix, onNotice, onSelect
             {field.label}
           </label>
         );
+      case 'page':
+        return <PageField label={field.label} ariaLabel={aria} value={String(value)} onChange={onChange} />;
       case 'select':
         return <SelectField label={field.label} ariaLabel={aria} value={String(value)} options={field.options} onChange={onChange} />;
       case 'text':

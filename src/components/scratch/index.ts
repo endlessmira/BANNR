@@ -1,3 +1,4 @@
+import { FINISH_FIELDS } from '../finish';
 import { px, round, rule, safeColor } from '@/renderer/css';
 import { escapeHtml, escapeText } from '@/renderer/escape';
 import { HINT_FIELD, THREE_CSS, faceContent } from '../three';
@@ -24,6 +25,7 @@ const SCHEMA: SettingsSchema = {
     options: [['reveal', 'The hidden content'], ['cover', 'The cover']],
   },
   ...HINT_FIELD,
+  ...FINISH_FIELDS,
   tapToExit: {
     type: 'toggle', label: 'Tap opens landing page after the reveal', default: true,
     help: 'Before the reveal, taps and drags only scratch.',
@@ -104,6 +106,7 @@ const RUNTIME = String.raw`bannr.define('scratch', function (el, p) {
     cv.style.pointerEvents = 'none';
     el.style.touchAction = 'pan-y';
     bannr.track('reveal_complete');
+    if (bannr.finish) bannr.finish(p);
   }
   function check() { if (!revealed && cleared() >= at) reveal(); }
   paintCover();

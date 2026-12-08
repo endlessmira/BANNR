@@ -1,3 +1,4 @@
+import { FINISH_FIELDS } from '../finish';
 import { round, rule, safeColor } from '@/renderer/css';
 import { escapeHtml, escapeText } from '@/renderer/escape';
 import { HINT_FIELD, TAP_FIELD, THREE_CSS, faceContent } from '../three';
@@ -44,6 +45,7 @@ const SCHEMA: SettingsSchema = {
   cardScale: { type: 'slider', label: 'Card size', default: 78, min: 50, max: 100, step: 2, suffix: '%' },
   fit: { type: 'select', label: 'Image fit', default: 'cover', options: [['cover', 'Cover'], ['contain', 'Contain']] },
   ...HINT_FIELD,
+  ...FINISH_FIELDS,
   ...TAP_FIELD,
 };
 
@@ -131,7 +133,7 @@ const RUNTIME = String.raw`bannr.define('cardswipe', function (el, p) {
     k++;
     layout(true);
     // The last card: the buttons fade out or slide down (CSS, .bsw-done); a tap then opens the landing page.
-    if (k >= n) { root.classList.add('bsw-done'); bannr.track('swipe_complete'); }
+    if (k >= n) { root.classList.add('bsw-done'); bannr.track('swipe_complete'); if (bannr.finish) bannr.finish(p); }
   }
   var stopHint = p.hint ? bannr.hint(root, 1500) : function () {};
   function down(e) { downT = e.target || null; }

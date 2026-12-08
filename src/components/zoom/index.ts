@@ -1,3 +1,4 @@
+import { FINISH_FIELDS } from '../finish';
 import { px, round, rule, safeColor } from '@/renderer/css';
 import { HINT_FIELD, TAP_FIELD, THREE_CSS, faceContent } from '../three';
 import type { ComponentDefinition, ComponentRenderCtx, ResolvedProps, ResolvedSlots, SettingsSchema } from '../types';
@@ -58,6 +59,7 @@ const SCHEMA: SettingsSchema = {
     options: [['lens', 'Top image with the lens in the centre'], ['top', 'Top image only'], ['hidden', 'Hidden image']],
   },
   ...HINT_FIELD,
+  ...FINISH_FIELDS,
   ...TAP_FIELD,
 };
 
@@ -160,6 +162,7 @@ const RUNTIME = String.raw`bannr.define('zoom', function (el, p) {
     }
     root.classList.add('bzm-done');
     bannr.track('reveal_complete');
+    if (bannr.finish) bannr.finish(p);
   }
   // Reveal time: Without interaction counts from the start (until someone interacts);
   // After interaction counts from the first touch or hover.

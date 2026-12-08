@@ -1,3 +1,4 @@
+import { FINISH_FIELDS } from '../finish';
 import { px, round, rule, safeColor } from '@/renderer/css';
 import { escapeHtml, escapeText } from '@/renderer/escape';
 import { HINT_FIELD, THREE_CSS, faceContent } from '../three';
@@ -49,6 +50,7 @@ const SCHEMA: SettingsSchema = {
     options: [['revealed', 'All images revealed'], ['covered', 'The card backs']],
   },
   ...HINT_FIELD,
+  ...FINISH_FIELDS,
   tapToExit: {
     type: 'toggle', label: 'Tap on a revealed image opens landing page', default: true,
     help: 'On phones, the first tap on a card reveals it.',
@@ -117,6 +119,7 @@ const RUNTIME = String.raw`bannr.define('hoverreveal', function (el, p) {
     el.style.pointerEvents = 'none';
     root.classList.add('bhr-gone');
     bannr.track('end');
+    if (bannr.finish) bannr.finish(p);
   }
   function reveal(tile) {
     var i = tile.getAttribute('data-t');
@@ -125,7 +128,7 @@ const RUNTIME = String.raw`bannr.define('hoverreveal', function (el, p) {
     tile.classList.add('bhr-on');
     if (!started) { started = true; bannr.track('interaction_start'); }
     bannr.track('reveal');
-    if (count >= n) { bannr.track('reveal_all'); if (ends) { wait = delay; lp.start(); } }
+    if (count >= n) { bannr.track('reveal_all'); if (ends) { wait = delay; lp.start(); } else if (bannr.finish) bannr.finish(p); }
     return true;
   }
   var lp = bannr.loop(function (dt) {

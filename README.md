@@ -1,8 +1,8 @@
 # BANNR
 
 A browser-based HTML5 banner builder. Design banners visually, animate them, and export
-ad-server-ready `.zip` files for **Adform, Google Campaign Manager 360, Display & Video 360
-and The Trade Desk**. Everything runs in the browser: no server, no account.
+ad-server-ready `.zip` files for **Adform, Google Campaign Manager 360, Display & Video 360,
+The Trade Desk and Flashtalking**, or a plain HTML5 zip (Default). Everything runs in the browser: no server, no account.
 
 ## Setup
 
@@ -26,18 +26,19 @@ Projects and uploaded files are stored in the browser (IndexedDB), per browser p
 
 ## Using BANNR
 
-1. **New project:** pick a name and the ad platform. Every project starts with an empty
+1. **New project:** pick a name, a client and the ad platform. Every project starts with an empty
    **480×480 master**.
 2. **Design** on the canvas: text, shapes, CTA buttons, images (auto-compressed), Google Fonts or
    your own fonts (embedded in the export). Drag toolbar buttons, component cards or image files
    straight onto the banner.
 3. **Sizes:** `+ Add` offers 300×250, 300×300, 300×600, 480×300, 320×480 and 970×250, plus any
    custom size. New sizes are auto-adapted from the master and can then be edited on their own.
-4. **Animate:** entrance, emphasis and exit presets per layer, animation length and plays, and a
+4. **Pages:** a size can have several pages, each with its own layers (the Pages bar under Sizes: + Add, right-click to rename, duplicate, move or delete; right-click a layer for **Copy to page**). In the size settings each page can switch after a set time, with a transition. At the animation limit the banner shows its **final page**, which is also the backup image. Components such as Scratch or Card Swipe can switch pages when they are finished (**On finish**).
+5. **Animate:** entrance, emphasis and exit presets per layer, animation length and plays, and a
    timeline. Play, pause, restart and scrub in **Preview / Interact** (Space switches modes).
-5. **Components:** `✦ Components` adds interactive layers (carousels, 3D, reveals, games…). Their
+6. **Components:** `✦ Components` adds interactive layers (carousels, 3D, reveals, games…). Their
    settings, slots and presets are in Properties; try them live in **Preview / Interact**.
-6. **Export:** pick the platform, sizes and an (optional) landing URL. The checklist must show no
+7. **Export:** pick the platform, sizes and an (optional) landing URL. The checklist must show no
    errors. You get one zip per size plus separate backup JPGs, or everything in one zip.
 
 The landing URL may stay empty: it is then set in the ad server or DSP.
@@ -47,9 +48,9 @@ The landing URL may stay empty: it is then set in the ad server or DSP.
 ```
 src/
 ├─ app/            App shell, dashboard, routing, preview iframe
-├─ model/          Document schema (types.ts), factories, migrations, sizes, animation, fonts
-├─ renderer/       PURE: Project JSON in, HTML/CSS/JS out (+ animation engines)
-├─ editor/         Store (undo/redo), canvas, panels, timeline, fonts, assets, shortcuts
+├─ model/          Document schema (types.ts), factories, migrations, sizes, animation, fonts, pages
+├─ renderer/       PURE: Project JSON in, HTML/CSS/JS out (+ animation engines, pages)
+├─ editor/         Store (undo/redo), canvas, panels, timeline, fonts, assets, shortcuts, pages
 ├─ export/
 │  ├─ adapters/    ONE FILE PER PLATFORM + registry.ts (all platform snippets and limits)
 │  ├─ pipeline.ts  Zip building (JSZip), asset paths, file names
@@ -79,6 +80,7 @@ Shared helpers in `src/components/`: `nav.ts` (carousel arrows and dots), `trans
   (`persistence/repository.ts`). Replace the IndexedDB classes to add a backend.
 - **Animation engines are pluggable** (`renderer/animation/engine.ts`). The default is plain CSS
   `@keyframes`, with no scripts in the banner.
+- **Pages.** A size can have several pages (`Size.pages`; each top-level layer has a `pageId`). Everything that reads `size.elements` sees every page; the editor works on one page through `pageView` (`model/pages.ts`), and new layers get their page in the store (`claimLayers`). In the banner every page is a `.bannr-page` and one shows at a time; `renderer/pages.ts` holds the page CSS and the page script (`bannr.page(n)`, `bannr.finish(props)`).
 
 ### Clicks: `bannr.exit()`
 
@@ -196,6 +198,7 @@ How it works:
   a drag never exits, a tap calls `bannr.exit()` unless your `tap` returns `true`.
 - Other helpers: `bannr.loop(step)` (requestAnimationFrame, pauses when hidden), `bannr.hint(el)`,
   `bannr.reducedMotion`, `bannr.onVisibility(fn)`, `bannr.track(name)`.
+- With 2 or more pages: `bannr.page(n)` switches pages (a number from 1, or a page id) and `bannr.finish(props)` runs the **On finish** setting. Add `...FINISH_FIELDS` (`src/components/finish.ts`) to the schema and call `if (bannr.finish) bannr.finish(p);` when the component is finished. A component on a hidden page is started when its page appears.
 
 Rules: vanilla JS and CSS only, no network requests (except the Lead Form), touch and mouse, stay
 within `weightBudgetKB`, open URLs only via `bannr.exit()`, report every declared event via
@@ -204,6 +207,8 @@ within `weightBudgetKB`, open URLs only via `bannr.exit()`, report every declare
 Conventions: X / Y settings are in % (0 = left / top edge, 100 = right / bottom edge), the
 interaction hint is off by default, and image slots get Empty layer, drag and drop and ↑ ↓
 reordering automatically.
+
+Settings can choose their row in the settings panel with `row` (a row name from `editor/componentPanel/fieldGroups.ts`), and the `page` setting type lists the pages of the size.
 
 ## Platform details not verified
 
@@ -214,6 +219,8 @@ They live in the adapter files, ready to update.
 - **Adform:** hard zip limit unknown (300 KB used, plus a warning at the recommended 150 KB); file
   count and file types assumed from CM360; the DHTML event-tracking call is still to be confirmed.
 - **DV360:** allowed file types assumed from CM360; the 5 MB figure is the served weight.
+- **Flashtalking:** `myFT.clickTag(n)`, whether subfolders are allowed (BANNR uses `images/`) and the weight limits come from community guides; test one upload before a campaign.
+- **Default** (no ad server): reads `clickTag` from the page address in any casing, then `window.clickTag`, then the landing URL.
 - **The Trade Desk:** fonts not on the type list (warning); the 300 KB and 10-file limits are for
   the initial load and are applied to the whole banner.
 - **Empty click tags:** not confirmed that CM360 and Adform accept an empty value at upload.
@@ -226,4 +233,4 @@ They live in the adapter files, ready to update.
   (schemas, weight budgets, runtimes against a fake DOM), carousel transitions.
 - **Browser (Playwright):** editor interactions, panels, sizes, fonts, compression, animation,
   timeline, clicks, export, validation, components, drag and drop, and an end-to-end export for
-  all four platforms.
+  every platform, plus pages and page switching. The current totals are in BANNR-DEV-NOTE.md.

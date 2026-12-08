@@ -1,5 +1,5 @@
 import { finalPageId, pageElements } from '@/model/pages';
-import { pagesCss, pagesHtml, pagesJs } from './pages';
+import { PAGE_MOUNT_JS, pagesCss, pagesHtml, pagesJs } from './pages';
 import { getComponent } from '@/components/registry';
 import type { ComponentDefinition } from '@/components/types';
 import type { ID, Project, Size } from '@/model/types';
@@ -149,9 +149,10 @@ export function renderFragment(
 
   const js = [
     CORE_JS,
-    multi ? pagesJs(size, project) : '',
     engine.runtime(size, project),
-    ...(defs.length > 0 ? [RUNTIME_JS, ...defs.map((d) => d.runtime), MOUNT_JS] : []),
+    ...(defs.length > 0 ? [RUNTIME_JS, multi ? PAGE_MOUNT_JS : '', ...defs.map((d) => d.runtime), MOUNT_JS] : []),
+    // After the shared runtime, so bannr.page / bannr.finish land on the final bannr object.
+    multi ? pagesJs(size, project) : '',
   ]
     .filter(Boolean)
     .join('\n');

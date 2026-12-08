@@ -1,3 +1,4 @@
+import { FINISH_FIELDS } from '../finish';
 import { rule, safeColor } from '@/renderer/css';
 import { escapeHtml } from '@/renderer/escape';
 import { HINT_FIELD, THREE_CSS, faceContent } from '../three';
@@ -61,6 +62,7 @@ const SCHEMA: SettingsSchema = {
     options: [['cover', 'The sticker (with the curled corner)'], ['under', 'The content underneath']],
   },
   ...HINT_FIELD,
+  ...FINISH_FIELDS,
   tapToExit: {
     type: 'toggle', label: 'Tap opens landing page after peeling', default: true,
     help: 'Before that, a drag peels and a tap does nothing.',
@@ -127,7 +129,7 @@ const RUNTIME = String.raw`bannr.define('peel', function (el, p) {
     done = true;
     root.classList.add('bpl-off');
     el.style.touchAction = 'pan-y';
-    bannr.track('peel_complete');
+    bannr.track('peel_complete'); if (bannr.finish) bannr.finish(p);
   }
   var lp = bannr.loop(function (dt) {
     if (touched || done) { lp.stop(); return; }

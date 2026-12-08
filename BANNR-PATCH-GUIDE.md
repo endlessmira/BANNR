@@ -235,3 +235,17 @@ When the user pastes an error: identify whether the app or the test is wrong, ex
 - `https://raw.githubusercontent.com/endlessmira/BANNR/main/PATH` works for any single file.
 - github.com tree, search and commit pages and api.github.com are usually blocked. When you need a file list, ask the user to run `ls path` or `git ls-files path` and paste it.
 - Read every file you patch before writing the patch. If a file can't be read, ask the user to `cat` it.
+
+## Lessons learned (pages, December 2026)
+
+- **Read first, never guess.** When the fetch tool will not quote a file word for word, ask the user for `cat`, `grep -n -A` or `sed -n` output, or patch by a pattern that must match exactly once: count the matches and `exit 1` with the grep to run if it is not one.
+- **Big features:** agree the design and the open decisions first, then deliver in parts that install and test on their own. Ask for one context bundle: `{ cat FILE; grep -n ... ; } > bannr-NAME-context.txt`.
+- **Safety greps** search only for markers the change owns (its CSS classes, new function or setting names), never for labels other components share. Exclude every file the same script writes or edits, including tests it edited in an earlier step, so a re-run does not stop on itself.
+- **Placing code by scanning lines:** skip blank lines; when unsure, stop before writing and print the grep to run.
+- **Small fixes** are `cat > .bannr-fix.cjs <<'EOF'` files run with `node .bannr-fix.cjs`. Never `node -e "..."`: Git Bash expands `!` inside double quotes ("event not found").
+- **CSS:** a CSS variable used in `calc()` needs a unit (`px(0)` returns a bare `0`, and `calc(60px - 0)` drops the whole declaration). Browser tests check computed styles (an invalid mask computes to `none`).
+- **Equal z-index:** the later element is drawn on top; give moving or leaving items an explicit z-index.
+- **Playwright:** a slider setting is a `slider` named after the setting, and its number box is a `spinbutton` named "NAME value".
+- **Pages:** the editor works on `pageView` (one page); everything that reads `size.elements` (export, checks, fonts, click tags) sees every page; new layers get their page in the store (`claimLayers`). Code that must see one page uses `pageElements` / `pageView` from `model/pages.ts`.
+- **Unclear requests:** restate the request in one sentence before building it.
+- **Docs-only updates** still follow the script format and end with `exit $STATUS`.

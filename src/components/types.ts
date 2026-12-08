@@ -30,6 +30,8 @@ export type SettingField =
   | (FieldBase & { type: 'date'; default: string })
   /** An uploaded image; the value is its asset id ('' = none). */
   | (FieldBase & { type: 'image'; default: string })
+  /** A page of the size (pages); the value is its id ('' = the next page). */
+  | (FieldBase & { type: 'page'; default: string })
   /** A repeatable group (e.g. slides, layers): a list of items, each with its own sub-settings. */
   | (FieldBase & {
       type: 'group';
