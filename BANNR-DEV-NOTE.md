@@ -2,7 +2,7 @@
 
 Browser-based HTML5 banner builder: drag-and-drop editor, animation, 25 interactive rich media components, and export of ad-server-ready zips for **Adform, CM360, DV360 and The Trade Desk**. Everything runs client-side.
 
-Status: **Phases 1–7 done**, plus two rounds of beta-test fixes. **All verified:** 336 Vitest unit tests (67 files) and 132 Playwright browser tests (80 spec files) passing. Latest work: Components panel regrouped (three columns, one card per component, Cascade removed), one **Add shape** button, **Empty layers**, **drag and drop**, **rounded corners**, simpler carousel arrows (icon only, X / Y and distance in %), **carousel transitions**, and Carousel Set with transparent slides and full-size layers. Everything is committed and pushed.
+Status: **Phases 1–7 done**, plus two rounds of beta-test fixes. **All verified:** 341 Vitest unit tests (68 files) and 133 Playwright browser tests (81 spec files) passing. Latest work: Components panel regrouped (three columns, one card per component, Cascade removed), one **Add shape** button, **Empty layers**, **drag and drop**, **rounded corners**, simpler carousel arrows (icon only, X / Y and distance in %), **carousel transitions**, and Carousel Set with transparent slides and full-size layers. Everything is committed and pushed.
 
 Repository: **https://github.com/endlessmira/BANNR** (branch `main`, remote `origin`).
 
@@ -142,7 +142,7 @@ Shared runtime (`bannr.*`): `gesture` (tap = under 10 px and 300 ms; a drag neve
 - **Interaction hint:** `HINT_FIELD` in three.ts, off by default (a unit test checks every component).
 - **Shared arrows and dots** (nav.ts) for Carousel, Carousel Set and Panorama (arrows only): Arrows, Arrow icon (chevron, bold chevron, triangle, arrow; always icon only, box as wide as the icon, drawn with clip-path), Arrow size, **Arrow distance** (% of the width from outer edge to outer edge, default 90 %, never narrower than both arrows), **Arrow X / Y** (% for the pair, default 50 / 50), colour, hover-only. Dots: style, size, position (presets or **Custom X / Y** in %, default 50 / 50, via left + translate), colours. Arrow style, Arrow background and Arrow placement were removed.
 - **Carousel transitions** (transitions.ts): Slide, Fade, Pop, Windmill, Card slider, Flip. `transitionAt` (editor, TS) and `TRANSITION_JS` (runtime) must stay identical; a unit test compares them. Pop uses an overshoot easing. Carousel: "Transition" for Classic and Blur (Double, Card Deck and Cube Flow have built-in motion). Carousel Set: "Between slides" (the six plus Cube turn, None) and per layer ("Transition", keyframes in carouselset/index.ts, played when its slide appears, with its own delay and length).
-- **Depth Card:** follows the mouse on its own layer and on the whole page (`document` listeners; each move handled once), so layers on top such as a Carousel don't block it.
+- **Depth Card:** follows the mouse on its own layer and on the whole page (`document` listeners; each move handled once), so layers on top such as a Carousel don't block it. **Layer bleed** (Auto by default, Custom %, Off) draws the top layers a little bigger, so their edges stay past the banner edge while the card tilts (`layerBleed` in tilt/index.ts works it out from the projected edge at Max tilt, + 2 px). **Pop out of the card** lets the top layers move past the Depth Card's own edge (`ComponentDefinition.overflowVisible`; the banner still clips them; the background stays on the card; no bleed).
 - **Gesture:** cursor (hand, mouse pointer, finger dot, touch ring) with fill and **outside** stroke (paint-order), size, shadow. Gestures: tap, double tap, swipe left/right (starts on the right), swipe up/down, one-way swipes, drag A to B, scratch, circle, **hover** (left and right, no press). Repeats, then a Pause during which it **fades out (0.25 s) and reappears at the start position** (no fade if Pause is 0); easing; appear after; stop after (max 30 s). Movement size = % of the banner's shorter side. Hide when: hover or touch (default), touch or click, never. Ripple (off by default), label, optional in backup. Presets: Tap, Swipe, Swipe up and down, Scratch, Drag, Peel, Rotate, Hover; one "Gesture" card. Never captures the pointer.
 
 ## 8. Delivery workflow and pitfalls
@@ -170,7 +170,7 @@ Full rules: **BANNR-PATCH-GUIDE.md**. In short:
   - Work out expected pixel values from the settings: e.g. Gesture Movement size 40% on a 300×250 banner = 100 px total = 50 px each way (not 40 px).
   - **Tests that check defaults** (sample layers, counts, sizes) must change with the defaults (e.g. `carouselset.test.ts` counted 6 layers).
   - **Fake DOMs** in unit tests only do what they implement: the tilt test's fake document doesn't forward events, so runtimes that need page-wide events listen on the element too.
-  - Tell the user the expected test totals after each change (now **336 unit, 132 browser**).
+  - Tell the user the expected test totals after each change (now **341 unit, 133 browser**).
 - **Reading the repo:** `raw.githubusercontent.com/endlessmira/BANNR/main/PATH` works; github.com tree / search / commit pages and api.github.com are blocked, so ask the user for `ls` or `git ls-files` output.
 - **Line endings:** Windows CRLF breaks bash. Downloading avoids it; when pasting, set VS Code to LF.
 

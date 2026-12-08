@@ -120,7 +120,7 @@ function renderComponent(el: ComponentElement, ctx: RenderContext, id: string, f
   const cr = Math.min(2000, Math.max(0, Number(el.corners?.radius) || 0));
   const ci = Math.min(2000, Math.max(0, Number(el.corners?.images) || 0));
   ctx.css.push(rule(`#${id}`, {
-    ...frame, ...(def.category === '3d' ? { rotate: undefined } : {}), overflow: 'hidden',
+    ...frame, ...(def.category === '3d' ? { rotate: undefined } : {}), overflow: def.overflowVisible?.(props) ? 'visible' : 'hidden',
     'border-radius': cr > 0 ? px(cr) : undefined,
   }));
   if (out.css) ctx.css.push(out.css);

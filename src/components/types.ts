@@ -106,6 +106,8 @@ export interface ComponentDefinition {
   slots: readonly SlotDefinition[];
   /** true = needs swipe/drag/touch input: the layer then catches the pointer instead of the click layer. */
   capturesPointer: boolean;
+  /** true = the layer may draw past its own box (the banner still clips it), e.g. Depth Card "Pop out of the card". */
+  overflowVisible?(props: ResolvedProps): boolean;
   /** Added full-banner at the bottom of the layer stack (e.g. animated backgrounds). */
   addAsBackground?: boolean;
   /** Shown as a warning in the component settings (e.g. data collection). */

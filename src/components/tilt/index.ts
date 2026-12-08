@@ -22,6 +22,20 @@ const SCHEMA: SettingsSchema = {
     help: 'On phones that allow it, the card follows how the phone is held. iPhones ask for permission, so there it usually stays off.',
   },
   fit: { type: 'select', label: 'Background fit', default: 'cover', options: [['cover', 'Cover'], ['contain', 'Contain']] },
+  bleedMode: {
+    type: 'select', label: 'Layer bleed', default: 'auto',
+    options: [['auto', 'Auto'], ['custom', 'Custom'], ['off', 'Off']],
+    help: 'Draws the top layers a little bigger, so their edges stay past the banner edge while the card tilts. Auto works it out from Layer depth and Max tilt.',
+  },
+  bleed: {
+    type: 'slider', label: 'Bleed amount', default: 5, min: 0, max: 20, step: 0.5, suffix: '%',
+    when: { key: 'bleedMode', is: ['custom'] },
+    help: 'How much bigger each top layer is drawn on every side, in % of the card.',
+  },
+  popOut: {
+    type: 'toggle', label: 'Pop out of the card', default: false,
+    help: 'Top layers can move past the edge of the Depth Card (never past the banner). For a Depth Card smaller than the banner. Layer bleed is not used then.',
+  },
   ...HINT_FIELD,
   ...TAP_FIELD,
 };
@@ -36,20 +50,53 @@ function output(p: ResolvedProps, slots: ResolvedSlots, ctx: ComponentRenderCtx,
   const n = imgs.length > 0 ? imgs.length : 3;
   const P = round(Math.max(ctx.width, ctx.height) * 3);
   const depth = Number(p.layerDepth);
+  const pop = p.popOut === true;
   const layers: string[] = [];
   for (let i = 0; i < n; i++) {
     const z = n > 1 ? round((i / (n - 1)) * depth) : 0;
     const style = [
       !backup && z ? `transform:translateZ(${z}px) scale(${round((P - z) / P, 4)})` : '',
       imgs.length === 0 && i > 0 ? `inset:${i * 18}%` : '',
+      imgs.length > 0 && i > 0 && !pop ? bleedInset(p, ctx, z) : '',
     ].filter(Boolean).join(';');
     const content = faceContent(imgs[i], i === 0 ? String(p.fit) : 'contain', i, i === 0 ? 'Background' : `Layer ${i + 1}`);
     layers.push(`<div class="bct-l"${style ? ` style="${style}"` : ''}>${content}</div>`);
   }
   return {
     html: `<div class="bct"><div class="bct-card">${layers.join('')}</div></div>`,
-    css: rule(`${ctx.sel} .bct`, { perspective: px(P) }),
+    css: rule(`${ctx.sel} .bct`, { perspective: px(P), overflow: pop ? 'visible' : undefined }) +
+      (pop ? rule(`${ctx.sel} .bct-l:first-child`, { 'clip-path': 'inset(5.357%)' }) : ''),
   };
+}
+
+/**
+ * Layer bleed: how far (in % of the card, on every side) a top layer at depth z must reach past the card
+ * so its edge never shows while the card tilts up to maxTilt degrees. Projects the layer edge with the
+ * render's perspective (3 × the longer side) on both axes, adds 2 px and rounds up to 0.1 %.
+ */
+export function layerBleed(w: number, h: number, z: number, maxTilt: number): number {
+  if (!(w > 0) || !(h > 0) || !(z > 0) || !(maxTilt > 0)) return 0;
+  const P = Math.max(w, h) * 3;
+  const s = (P - z) / P;
+  const t = (Math.min(maxTilt, 89) * Math.PI) / 180;
+  const c = Math.cos(t);
+  const sn = Math.sin(t);
+  const need = (a: number): number => {
+    for (let e = 0; e < a * 2; e++) {
+      const x = -(a + e) * s;
+      if (((x * c + z * sn) * P) / (P + x * sn - z * c) <= -a) return e;
+    }
+    return a * 2;
+  };
+  const pct = Math.max((need(w / 2) + 2) / w, (need(h / 2) + 2) / h) * 100;
+  return Math.ceil(pct * 10) / 10;
+}
+
+/** The inset that grows a top layer by its bleed ('' = none). The same % on both axes keeps its proportions. */
+function bleedInset(p: ResolvedProps, ctx: ComponentRenderCtx, z: number): string {
+  const b = p.bleedMode === 'custom' ? Math.max(0, Number(p.bleed) || 0)
+    : p.bleedMode === 'off' ? 0 : layerBleed(ctx.width, ctx.height, z, Number(p.maxTilt));
+  return b > 0 ? `inset:-${round(b, 2)}%` : '';
 }
 
 const RUNTIME = String.raw`bannr.define('tilt', function (el, p) {
@@ -135,6 +182,7 @@ export const tilt: ComponentDefinition = {
   settingsSchema: SCHEMA,
   slots: [{ name: 'layers', label: 'Layers (background first)', kind: 'image', required: true, min: 1, max: 4 }],
   capturesPointer: true,
+  overflowVisible: (p) => p.popOut === true,
   emits: ['interaction_start'],
   weightBudgetKB: 6,
   styles:
