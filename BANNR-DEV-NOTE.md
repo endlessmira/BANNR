@@ -2,7 +2,7 @@
 
 Browser-based HTML5 banner builder: drag-and-drop editor, animation, 25 interactive rich media components, and export of ad-server-ready zips for **Adform, CM360, DV360 and The Trade Desk**. Everything runs client-side.
 
-Status: **Phases 1–7 done**, plus two rounds of beta-test fixes. **All verified:** 253 Vitest unit tests (47 files) and 75 Playwright browser tests passing. Latest work: Components panel regrouped (three columns, one card per component, Cascade removed), one **Add shape** button, **Empty layers**, **drag and drop**, **rounded corners**, simpler carousel arrows (icon only, X / Y and distance in %), **carousel transitions**, and Carousel Set with transparent slides and full-size layers. Everything is committed and pushed.
+Status: **Phases 1–7 done**, plus two rounds of beta-test fixes. **All verified:** 336 Vitest unit tests (67 files) and 132 Playwright browser tests (80 spec files) passing. Latest work: Components panel regrouped (three columns, one card per component, Cascade removed), one **Add shape** button, **Empty layers**, **drag and drop**, **rounded corners**, simpler carousel arrows (icon only, X / Y and distance in %), **carousel transitions**, and Carousel Set with transparent slides and full-size layers. Everything is committed and pushed.
 
 Repository: **https://github.com/endlessmira/BANNR** (branch `main`, remote `origin`).
 
@@ -170,7 +170,7 @@ Full rules: **BANNR-PATCH-GUIDE.md**. In short:
   - Work out expected pixel values from the settings: e.g. Gesture Movement size 40% on a 300×250 banner = 100 px total = 50 px each way (not 40 px).
   - **Tests that check defaults** (sample layers, counts, sizes) must change with the defaults (e.g. `carouselset.test.ts` counted 6 layers).
   - **Fake DOMs** in unit tests only do what they implement: the tilt test's fake document doesn't forward events, so runtimes that need page-wide events listen on the element too.
-  - Tell the user the expected test totals after each change (now **253 unit, 75 browser**).
+  - Tell the user the expected test totals after each change (now **336 unit, 132 browser**).
 - **Reading the repo:** `raw.githubusercontent.com/endlessmira/BANNR/main/PATH` works; github.com tree / search / commit pages and api.github.com are blocked, so ask the user for `ls` or `git ls-files` output.
 - **Line endings:** Windows CRLF breaks bash. Downloading avoids it; when pasting, set VS Code to LF.
 
