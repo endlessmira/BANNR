@@ -166,14 +166,87 @@ Full rules: **BANNR-PATCH-GUIDE.md**. In short:
 - **Reading the repo:** `raw.githubusercontent.com/endlessmira/BANNR/main/PATH` works; github.com tree / search / commit pages and api.github.com are blocked, so ask the user for `ls` or `git ls-files` output.
 - **Line endings:** Windows CRLF breaks bash. Downloading avoids it; when pasting, set VS Code to LF.
 
-## 9. Open items / backlog
+## 9. Updates since the design revamp (December 2026)
+
+Built from the Design Manual (`BANNR-Design-System.html`). Patches followed `BANNR-PATCH-GUIDE.md`. Where §§ 1–8 say something different, this section is newer.
+
+### Design system and UI
+- **Stylesheets** load from `src/app/main.tsx` in this order, and later files win: `index`, `editor`, `canvas`, `panels`, `sizes`, `fonts`, `animation`, `timeline`, `export`, `validation`, `components`, `color`, `carouselset`, `fit`, `props-wide`, `timeline-zoom`, `scrollbars`, `design-system`, `sliders`, `settings-groups`, `items`, `compact-fields`, `slots`, `items-compact`, `selected`, `field-widths`, `dashboard`, `platforms`, `set-editor`, `properties-rows`, `export-checks`, `platform-pick`, `menus`, `links`, `screen-lock`, `select-align`, `grid-selects`, `image-dialog`. **Add new stylesheets at the end.**
+- **Tokens** are in `design-system.css` (`--shell`, `--panel`, `--ink`, `--amber`, `--selection`, `--focus`, `--pass`/`--warn`/`--error`, spacing, radii, heights). The old `--bg`/`--line`/`--text`/`--amber-soft` names point to them. `src/styles/tokens.ts` mirrors the colours, and tests check contrast and that the CSS matches.
+- **Colour roles:** amber = action and selection, blue (`--focus`) = keyboard focus only. **One "selected" look** (`selected.css`): selection background, ink text and an amber marker (a left bar in lists and option cards, a straight underline in tabs and toggles). Primary buttons, ticked switches and slider fills stay amber.
+- **Dropdowns** (`menus.css`, `select-align.css`) keep native `<select>` elements. Chrome/Edge 135+ also style the open list (`appearance: base-select`); other browsers show their own. The header platform badge is a dropdown (`platform-pick.css`).
+- **Context menus** (`src/ui/menu.tsx`, `openMenu`, `MenuHost`) on canvas layers, Layers rows and project cards. Layer actions are in `src/editor/layerMenu.ts`.
+- **Confirm popups** (`src/ui/confirm.tsx`, `confirmAction`, `ConfirmHost`) replace `window.confirm`. They have focus on Cancel and a red destructive button.
+- **The editor screen is locked** (`screen-lock.css`): the page never scrolls, only the panels do.
+
+### Properties panel
+- **% fields with a min and max get a slider** (`NumberField`, `sliders.css`, `panels/range.ts`). Typed values out of range show an error and keep the last valid value.
+- **Common widths** (`field-widths.css`): number boxes 96 px, dropdowns and text 240 px. Rows with a dropdown use two columns (`grid-selects.css`). Typography: Weight with Style, Size/Line/Spacing together, Align with Vertical.
+- **On/off settings head a switch card** (`.ps-switch`, `properties-rows.css`): Stroke, Shadow, Border, Text shadow, Text outline, URL per size, Images.
+- **Click-through** (`panels/ClickThrough.tsx`): the project URL (shared with the Export dialog) plus an optional `Size.landingUrl`. `withSizeLanding()` (`src/model/landing.ts`) is used in `export/pipeline.ts`, `validation/rules.ts` and `renderer/preview.ts`.
+- **Text outline** (`TextStyle.textStroke` {width, color, join}) is drawn on a copy behind the letters (`.bnr-ts` in `renderElement.ts`), so it sits outside them. **Text layers have no box stroke:** the renderer ignores `box.stroke` on text.
+
+### Component settings
+- **Grouping** (`componentPanel/fieldGroups.ts`, `GroupedFields.tsx`): rows are chosen by setting name (`RULES`, `rowOf`), and sections come in a fixed order. A toggle that other settings depend on (`when`) gets a switch card, worked out from the full schema, so the card stays when the toggle is off. Wide or tall fields take a full row (`spanOf`). X/Y, W/H and Width/Height always pair up (`pairUp`). Items merge single-setting sections (`compactGroups`).
+- **New fields on `ComponentDefinition`** (`components/types.ts`): `hidePresetPicker`, `presetSetting`, `presetFollows`, `upgradeProps(raw)` (runs on every read and must be safe to run twice), `editor: 'layered-slides'`, `linkItem`, `itemUrls(props, slots)`.
+- **Group fields** can be `fixed` (no add, remove or move). **`SlotDefinition.linkable`** marks items that can have their own URL. A hidden field no longer hides the fields that depend on it.
+- **Slots are draggable pills** (`slotOrder.ts`) with thumbnails (`editor/assetUrlsContext.ts`). Alt+↑/↓ moves a pill, Delete removes it, and the focused pill shows as selected.
+- **Repeatable items:** tabs, item cards with actions in the header, and short visible labels. Full names stay in `aria-label`, for tests.
+
+### Components
+- **Gesture:** the `gesture` setting is labelled **Preset**, and the preset picker is hidden. `presetFollows: 'gesture'` applies the tuned preset for that motion.
+- **Carousel:** Style is hidden, and **Preset** replaces it (`presetSetting: 'style'`, no "None").
+- **Carousel Set is a multi-level carousel:** `props.layers` (each with a `lid`) plus `slides[].content`, one item per layer, matched by `lid`. `upgradeSetProps` converts v1 sets. The editor is `LayeredSlidesEditor` in `ComponentSettings.tsx`: slide tabs on top, and a layer card holding this slide's content plus the layer settings shared by every slide. Layers move with the Carousel's `TRANSITION_JS`. A drag follows the finger, and snapping skips the delays. The first slide doesn't animate. "Between slides" was removed.
+- **50:50 (`wipe`):** labels and Style removed, presets hidden. Handle icon (incl. arrows on each side of the line, and None = just the line), shape, size, colours and pulse. `control`: drag or hover (touch still drags). The old `style: 'box'` is converted by `upgradeProps`.
+- **Orbit Carousel:** Carousel arrows (off by default). They're handled in a capture-phase `pointerdown` before the gesture, so they never exit. Also **Back items opacity** (`backOpacity`, default 45%).
+
+### Platforms and export
+- **New adapters:** `default.ts` (reads clickTag from the URL in any casing, then globals, then the landing URL) and `flashtalking.ts` (`html5API.js` from cdn.flashtalking.com, `manifest.js`, `myFT.clickTag(n)`). `PLATFORM_LABELS` order is the dialog order. **The platform can be changed after creation** (header dropdown, project cards); the click code is always generated from it.
+- **Numbered click tags** (`src/export/links.ts`, wrapped around every adapter in `registry.ts` with `withLinks`; checks in `src/validation/links.ts`):
+  - **Numbering:** an item's number is its position (slide 1 = `clickTag1`). A number that's already taken moves to the next free one.
+  - **Per platform:** Adform uses `clickTAG{n}` in `manifest.json`. In Flashtalking, `clickTag n` is FT click tag n + 1. TTD and Default read the tag from the URL. DV360 gets a warning.
+  - **At runtime:** the gesture tap finds `[data-link]` inside `[data-el]` and calls `bannr.exit(n)` through `bannr.links`.
+  - **Interface change:** `PlatformAdapter.injectClickScript(project, size?)`.
+  - **Linked items:** Carousel and Carousel Set slides, Orbit products, Cube sides, Panorama images, Flip back.
+- **Export checks** show labelled tags: × Blocks download, × Error, ! Warning, ✓ Pass (`export-checks.css`).
+- **Preview:** the playhead follows only the timeline's `bk-*` animations. Shift+Space pauses and plays.
+
+### Images
+- **"Add image" popup** (`src/ui/imageDialog.tsx`, `src/editor/imageOptions.ts`, `ImageDialogHost`):
+  - **Options:** Original, Recommended (the old automatic compression), Smaller, Smallest and Custom, each with a real estimate.
+  - **PNGs:** Convert to JPG for opaque PNGs. Reduce colours (256-colour PNG, `src/editor/png8.ts`: median cut plus `CompressionStream`, keeps transparency) for the rest.
+  - **Skipped:** GIF, SVG and Empty layer PNGs are never asked about.
+  - **Settings:** saved in localStorage under `bannr:imageOptions`, and switched on or off in Banner settings → Images.
+
+### Home screen
+- **Clients** (`src/persistence/clients.ts`, IndexedDB `bannr-clients`, `Project.clientId`, `app/dashboard/groups.ts`): clients A–Z, projects newest first, and "No client" last. New projects require a client. Deleting a client moves its projects to "No client".
+- **Recent:** localStorage `bannr:recentProjects`, recorded in `App.tsx` (`markOpened`).
+
+### Tests
+- `tests/e2e/helpers.ts` → `newProject` fills in "Test client" and switches the image popup off (`addInitScript`). Tests that need the popup switch it on themselves.
+
+### Delivery pitfalls (learned)
+- **Deletions:** `patch()` skips a pair when its new text is already in the file, and an empty string always is. Check removals by what's left in the file.
+- **Safety greps:** exclude the update's own files and the tests written earlier.
+- **When code is replaced,** update the tests that checked the old code in the same patch.
+- **Test data with mixed shapes:** cast it as `as unknown as Raw`.
+- **Byte checks:** `TextDecoder('latin1')` decodes as Windows-1252, so compare bytes instead.
+- **Unused parameters** fail `npm run check` (TS6133).
+- **Playwright:**
+  - `page.mouse` doesn't scroll, so `scrollIntoView` first.
+  - Read colours after transitions finish (`getAnimations().finished`).
+  - `getByLabel` also matches non-form elements such as layer names, so use `getByRole`.
+- **Long chats** hit image limits. Start a new chat with a handover after pushing.
+
+## 10. Open items / backlog
 
 1. **Beta-test components** on phone and desktop; troubleshoot one by one.
-2. **Real uploads** to each platform to confirm section 5.
+2. **Real uploads** to each platform to confirm section 5. Flashtalking especially: `myFT.clickTag(n)` (the official docs are behind their support portal), whether subfolders are allowed (BANNR uses `images/`), and its weight limits.
 3. **Adform event tracking:** wire `trackEvent` once the DHTML call is confirmed (needs the doc page).
-4. **Per-face / multiple click tags** (Cube faces, Adform `clickTAG2`, CM360 multiple exits), across all adapters.
+4. **DV360 multiple click tags:** direct uploads may use only `clickTag`. Decide between a fallback and a Studio/CM360 route.
 5. **Minification** of exported JS/CSS (the clickTag line must stay readable).
 6. **Somplo / Motionblender reference:** demo.somplo.com/demo/434232369 couldn't be opened, and admin.somplo.com needs a login. Match motion from screenshots or still frames of a recording.
-7. **UX ideas offered, not built:** drag a label to change its number; tabs (Design / Animation / Component); changed-setting markers; multi-layer editing; pinned settings; an "Arrange ▾" menu to shorten the toolbar; hiding the number-box arrows.
+7. **UX ideas offered, not built:** drag a label to change its number; tabs (Design / Animation / Component); changed-setting markers; multi-layer editing; pinned settings; an "Arrange ▾" menu to shorten the toolbar; hiding the number-box arrows; a URL for the Flip front (needs a second gesture, since a tap flips it); Gesture Peel values (Drag and Peel share one motion); dithering for 256-colour PNGs; faster estimates for very large photos.
 8. **Small open choices:** no on/off for idle motion on Cube, Orbit, Panorama etc.; a full-banner Lead Form covers the click layer; internal code names still say "loop"; rename Carousel "Product size" to "Slide size"; remove Carousel "Background colour"; hide the Empty button per component; tune transition motion (Windmill swing, Pop overshoot) after testing.
-9. **Known limitations:** no dragging layers inside a Carousel Set (fields only); group contents not individually selectable; px bounce heights and slide distances aren't scaled for other sizes; an outside stroke on a full-banner layer is cut off (use the banner border); reduced motion isn't applied to entrance, emphasis and exit; the backup image is the final frame and 3D is drawn flat there; selecting layers under a full-banner Gesture or a full-banner image needs it locked (or use the Layers panel); Image corners don't round Scratch's canvas; with Fit: Contain an image's own corners stay square; an Empty layer PNG keeps its size after the component is resized; old Carousel background images and Carousel Set slide backgrounds stay in saved projects but aren't shown.
+9. **Check in backup images:** 50:50 SVG handle icons and the text outline (`-webkit-text-stroke`).
+10. **Known limitations:** no dragging layers inside a Carousel Set (fields only); group contents not individually selectable; px bounce heights and slide distances aren't scaled for other sizes; an outside stroke on a full-banner layer is cut off (use the banner border); reduced motion isn't applied to entrance, emphasis and exit; the backup image is the final frame and 3D is drawn flat there; selecting layers under a full-banner Gesture or a full-banner image needs it locked (or use the Layers panel); Image corners don't round Scratch's canvas; with Fit: Contain an image's own corners stay square; an Empty layer PNG keeps its size after the component is resized; old Carousel background images and Carousel Set slide backgrounds stay in saved projects but aren't shown; the open dropdown list is styled only in Chrome/Edge 135+; clicks on 3D items rely on the browser's 3D hit testing (check Safari and Firefox).
