@@ -8,7 +8,7 @@ async function addLens(page: Page): Promise<void> {
   await page.getByTitle('Add a component', { exact: true }).click();
   const panel = page.locator('.comp-panel');
   await expect(panel.getByRole('button', { name: 'Zoom', exact: true })).toHaveCount(0);
-  await panel.getByRole('button', { name: 'Lens reveal', exact: true }).click();
+  await panel.getByRole('button', { name: 'Lens Reveal', exact: true }).click();
   await expect(page.getByRole('spinbutton', { name: 'Lens size', exact: true })).toBeVisible();
 }
 

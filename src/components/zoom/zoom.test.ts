@@ -13,7 +13,7 @@ interface Handlers { start?: () => void; move?: (g: { event: Ev }) => void; tap?
 type Factory = (el: unknown, p: ResolvedProps) => unknown;
 interface Loop { on: boolean; step: (dt: number) => void; start(): void; stop(): void }
 
-/** Runs the Lens reveal runtime against a stub bannr. loops[0] hides the lens on touch, loops[1] is Reveal time. */
+/** Runs the Lens Reveal runtime against a stub bannr. loops[0] hides the lens on touch, loops[1] is Reveal time. */
 function mount(over: Record<string, string | number | boolean>) {
   const props = resolveProps(zoom, { hint: false, ...over });
   const reg: { factory?: Factory; h: Handlers } = { h: {} };
@@ -55,7 +55,7 @@ function mount(over: Record<string, string | number | boolean>) {
 describe('lens reveal', () => {
   it('replaces Zoom under the same type; no tip text; lens 150 px and soft edge 1 px by default', () => {
     expect(getComponent('zoom')).toBe(zoom);
-    expect(zoom.label).toBe('Lens reveal');
+    expect(zoom.label).toBe('Lens Reveal');
     expect(schemaIssues(zoom)).toEqual([]);
     expect(missingSlots(zoom, {})).toEqual(['Top image', 'Hidden image']);
     expect('zoom' in zoom.settingsSchema).toBe(false);

@@ -199,7 +199,7 @@ const RUNTIME = String.raw`bannr.define('zoom', function (el, p) {
 export const zoom: ComponentDefinition = {
   type: 'zoom',
   version: 1,
-  label: 'Lens reveal',
+  label: 'Lens Reveal',
   category: 'reveal',
   description: 'A round lens follows the mouse or finger and shows a hidden image under the top image. Use an Empty layer to show the banner underneath.',
   icon: '◉',
