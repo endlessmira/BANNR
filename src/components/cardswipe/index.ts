@@ -1,31 +1,44 @@
-import { rule, safeColor } from '@/renderer/css';
+import { round, rule, safeColor } from '@/renderer/css';
 import { escapeHtml, escapeText } from '@/renderer/escape';
 import { HINT_FIELD, TAP_FIELD, THREE_CSS, faceContent } from '../three';
 import type { ComponentDefinition, ComponentRenderCtx, ResolvedProps, ResolvedSlots, SettingsSchema } from '../types';
 
-/** CARD SWIPE: swipe product cards right (like) or left (dislike); an end screen with a CTA follows. */
+/**
+ * CARD SWIPE: swipe product cards right (like) or left (dislike), or use the buttons. After the last card the
+ * buttons fade out or slide down, and a tap opens the landing page. Buttons: size, shape, and an optional image
+ * each (the image replaces the whole button).
+ */
 const r3 = (v: number): number => Math.round(v * 1000) / 1000;
+const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, Number.isFinite(v) ? v : lo));
 
 /** Position of a card o places below the top of the stack. The runtime uses the same formula. */
 export function placeCard(o: number): { t: string; op: number; z: number } {
   return { t: `translateY(${r3(o * 4)}%) scale(${r3(Math.max(0.5, 1 - o * 0.05))})`, op: o > 2 ? 0 : 1, z: 100 - o };
 }
 
+const SHOW = { key: 'showButtons', is: ['true'] } as const;
+const LEAVES = { key: 'buttonsEnd', is: ['fade', 'slide'] } as const;
+const SHAPES = ['circle', 'rounded', 'square', 'pill'];
+
 const SCHEMA: SettingsSchema = {
   likeLabel: { type: 'text', label: 'Like label', default: 'LIKE', maxLength: 16 },
   dislikeLabel: { type: 'text', label: 'Dislike label', default: 'NOPE', maxLength: 16 },
-  likeColor: { type: 'color', label: 'Like colour', default: '#16a34a' },
-  dislikeColor: { type: 'color', label: 'Dislike colour', default: '#e5484d' },
+  likeColor: { type: 'color', label: 'Like colour', default: '#16a34a', help: 'The stamp on the card, and the Like button without an image.' },
+  dislikeColor: { type: 'color', label: 'Dislike colour', default: '#e5484d', help: 'The stamp on the card, and the Dislike button without an image.' },
   showButtons: { type: 'toggle', label: 'Like and dislike buttons', default: true },
+  buttonSize: { type: 'number', label: 'Button size', default: 44, min: 24, max: 120, suffix: 'px', when: SHOW },
+  buttonShape: {
+    type: 'select', label: 'Button shape', default: 'circle', when: SHOW,
+    options: [['circle', 'Circle'], ['rounded', 'Rounded square'], ['square', 'Square'], ['pill', 'Pill']],
+    help: 'A button with its own image shows the image instead.',
+  },
+  buttonsEnd: {
+    type: 'select', label: 'Buttons after the last card', default: 'fade', when: SHOW,
+    options: [['fade', 'Fade out'], ['slide', 'Slide down'], ['stay', 'Stay']],
+  },
+  buttonsEndLength: { type: 'number', label: 'Button exit duration', default: 0.4, min: 0.1, max: 2, step: 0.1, suffix: 's', when: LEAVES },
   cardScale: { type: 'slider', label: 'Card size', default: 78, min: 50, max: 100, step: 2, suffix: '%' },
   fit: { type: 'select', label: 'Image fit', default: 'cover', options: [['cover', 'Cover'], ['contain', 'Contain']] },
-  bgColor: { type: 'color', label: 'Background colour', default: 'transparent' },
-  endTitle: { type: 'text', label: 'End screen title', default: 'Thanks! Here are your favourites.', maxLength: 80 },
-  endCta: { type: 'text', label: 'End screen button', default: 'Shop now', maxLength: 30, help: 'Always opens the landing page. Leave empty to hide it.' },
-  endBg: { type: 'color', label: 'End screen background', default: '#ffffff' },
-  endTextColor: { type: 'color', label: 'End screen text colour', default: '#111111' },
-  ctaBg: { type: 'color', label: 'Button colour', default: '#f2a902' },
-  ctaColor: { type: 'color', label: 'Button text colour', default: '#111111' },
   ...HINT_FIELD,
   ...TAP_FIELD,
 };
@@ -45,30 +58,34 @@ function output(p: ResolvedProps, slots: ResolvedSlots, ctx: ComponentRenderCtx,
       `<span class="bsw-st bsw-like">${escapeText(like)}</span><span class="bsw-st bsw-nope">${escapeText(nope)}</span></div>`,
     );
   }
+  const size = clamp(Number(p.buttonSize), 24, 120);
+  const shape = SHAPES.includes(String(p.buttonShape)) ? String(p.buttonShape) : 'circle';
+  const leave = ['fade', 'slide', 'stay'].includes(String(p.buttonsEnd)) ? String(p.buttonsEnd) : 'fade';
+  const imageOf = (name: string): string => {
+    const s = (slots[name] ?? []).find((v) => v.kind === 'image');
+    return s && s.kind === 'image' ? s.src : '';
+  };
+  const btn = (cls: string, vote: string, label: string, src: string, glyph: string): string =>
+    `<button type="button" class="bsw-btn ${cls}${src ? ' bsw-img' : ''}" data-vote="${vote}" aria-label="${escapeHtml(label)}">` +
+    `${src ? `<img src="${escapeHtml(src)}" alt="" draggable="false">` : glyph}</button>`;
   const btns = !backup && p.showButtons === true
-    ? '<div class="bsw-btns">' +
-      `<button type="button" class="bsw-btn bsw-no" data-vote="dislike" aria-label="${escapeHtml(nope)}">✕</button>` +
-      `<button type="button" class="bsw-btn bsw-yes" data-vote="like" aria-label="${escapeHtml(like)}">♥</button></div>`
+    ? `<div class="bsw-btns" data-bs="${shape}">` +
+      btn('bsw-no', 'dislike', nope, imageOf('dislikeImage'), '✕') + btn('bsw-yes', 'like', like, imageOf('likeImage'), '♥') + '</div>'
     : '';
-  const cta = String(p.endCta).trim();
-  const end = backup
-    ? ''
-    : `<div class="bsw-end"><p class="bsw-end-t">${escapeText(String(p.endTitle))}</p>` +
-      `${cta ? `<button type="button" class="bsw-cta" data-cta="1">${escapeText(cta)}</button>` : ''}</div>`;
   const sel = ctx.sel;
   const scale = Number(p.cardScale);
   const css = [
-    rule(`${sel} .bsw`, { background: safeColor(String(p.bgColor)) }),
-    rule(`${sel} .bsw-stack`, { bottom: btns ? '16%' : '0' }),
+    // Lengths always with a unit (they are used inside calc()).
+    rule(`${sel} .bsw`, { '--bsb': `${round(size)}px`, '--bse': `${round(clamp(Number(p.buttonsEndLength), 0.1, 2), 2)}s` }),
+    rule(`${sel} .bsw-stack`, { bottom: btns ? `${round(ctx.height * 0.03 + size + 8)}px` : '0' }),
+    rule(`${sel} .bsw-btns`, { gap: `${round(Math.max(12, size * 0.35))}px` }),
     rule(`${sel} .bsw-c`, { width: `${scale}%`, height: `${scale}%` }),
     rule(`${sel} .bsw-like`, { color: safeColor(String(p.likeColor), '#16a34a') }),
     rule(`${sel} .bsw-nope`, { color: safeColor(String(p.dislikeColor), '#e5484d') }),
     rule(`${sel} .bsw-yes`, { background: safeColor(String(p.likeColor), '#16a34a') }),
     rule(`${sel} .bsw-no`, { background: safeColor(String(p.dislikeColor), '#e5484d') }),
-    rule(`${sel} .bsw-end`, { background: safeColor(String(p.endBg), '#fff'), color: safeColor(String(p.endTextColor), '#111') }),
-    rule(`${sel} .bsw-cta`, { background: safeColor(String(p.ctaBg), '#f2a902'), color: safeColor(String(p.ctaColor), '#111') }),
   ].join('\n');
-  return { html: `<div class="bsw"><div class="bsw-stack">${cards.join('')}</div>${btns}${end}</div>`, css };
+  return { html: `<div class="bsw" data-be="${leave}"><div class="bsw-stack">${cards.join('')}</div>${btns}</div>`, css };
 }
 
 const RUNTIME = String.raw`bannr.define('cardswipe', function (el, p) {
@@ -76,7 +93,6 @@ const RUNTIME = String.raw`bannr.define('cardswipe', function (el, p) {
   if (!root) return null;
   var cards = root.querySelectorAll('.bsw-c'), n = cards.length;
   if (!n) return null;
-  var end = root.querySelector('.bsw-end');
   var k = 0, dragging = false, started = false, w = 1, downT = null;
   el.style.touchAction = 'pan-y';
   function r(v) { return Math.round(v * 1000) / 1000; }
@@ -105,7 +121,8 @@ const RUNTIME = String.raw`bannr.define('cardswipe', function (el, p) {
     bannr.track(dir > 0 ? 'like' : 'dislike');
     k++;
     layout(true);
-    if (k >= n) { if (end) end.classList.add('bsw-show'); bannr.track('swipe_complete'); }
+    // The last card: the buttons fade out or slide down (CSS, .bsw-done); a tap then opens the landing page.
+    if (k >= n) { root.classList.add('bsw-done'); bannr.track('swipe_complete'); }
   }
   var stopHint = p.hint ? bannr.hint(root, 1500) : function () {};
   function down(e) { downT = e.target || null; }
@@ -134,9 +151,8 @@ const RUNTIME = String.raw`bannr.define('cardswipe', function (el, p) {
       }
     },
     tap: function () {
-      var b = downT && downT.closest ? downT.closest('[data-vote],[data-cta]') : null;
+      var b = downT && downT.closest ? downT.closest('[data-vote]') : null;
       if (!b) return false;
-      if (b.getAttribute('data-cta')) { bannr.exit(); return true; }
       if (k >= n) return true;
       first();
       vote(b.getAttribute('data-vote') === 'like' ? 1 : -1);
@@ -151,13 +167,17 @@ export const cardswipe: ComponentDefinition = {
   version: 1,
   label: 'Card Swipe',
   category: 'carousel',
-  description: 'Swipe product cards right to like or left to dislike, then show an end screen with a CTA.',
+  description: 'Swipe product cards right to like or left to dislike. After the last card the buttons go away and a tap opens the landing page.',
   icon: '♥',
   defaultSize: { width: 300, height: 250 },
   minSize: { width: 160, height: 160 },
   recommendedSizes: ['480x480', '300x600', '320x480', '300x250'],
   settingsSchema: SCHEMA,
-  slots: [{ name: 'cards', label: 'Cards', kind: 'image', required: true, min: 2, max: 8 }],
+  slots: [
+    { name: 'cards', label: 'Cards', kind: 'image', required: true, min: 2, max: 8 },
+    { name: 'likeImage', label: 'Image for the Like button', kind: 'image', max: 1 },
+    { name: 'dislikeImage', label: 'Image for the Dislike button', kind: 'image', max: 1 },
+  ],
   capturesPointer: true,
   emits: ['interaction_start', 'like', 'dislike', 'swipe_complete'],
   weightBudgetKB: 8,
@@ -169,13 +189,17 @@ export const cardswipe: ComponentDefinition = {
     '.bsw-st{position:absolute;top:8%;padding:2px 10px;border:3px solid currentColor;border-radius:6px;' +
     'font:900 22px Arial,sans-serif;letter-spacing:.05em;opacity:0;pointer-events:none}' +
     '.bsw-like{left:8%;transform:rotate(-15deg)}.bsw-nope{right:8%;transform:rotate(15deg)}' +
-    '.bsw-btns{position:absolute;left:0;right:0;bottom:3%;z-index:150;display:flex;justify-content:center;gap:16px}' +
-    '.bsw-btn{width:44px;height:44px;padding:0;border:0;border-radius:50%;color:#fff;font:700 20px/44px Arial,sans-serif;' +
-    'cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.25)}' +
-    '.bsw-end{position:absolute;inset:0;z-index:200;display:none;flex-direction:column;align-items:center;' +
-    'justify-content:center;gap:12px;padding:10%;text-align:center}.bsw-end.bsw-show{display:flex}' +
-    '.bsw-end-t{margin:0;font:700 18px/1.25 Arial,sans-serif}' +
-    '.bsw-cta{padding:10px 18px;border:0;border-radius:6px;font:700 15px Arial,sans-serif;cursor:pointer}' + THREE_CSS,
+    '.bsw-btns{position:absolute;left:0;right:0;bottom:3%;z-index:150;display:flex;justify-content:center;' +
+    'transition:opacity var(--bse,.4s) ease,transform var(--bse,.4s) ease}' +
+    '.bsw-btn{width:var(--bsb,44px);height:var(--bsb,44px);padding:0;border:0;border-radius:50%;overflow:hidden;color:#fff;' +
+    'font:700 calc(var(--bsb,44px) * .45)/var(--bsb,44px) Arial,sans-serif;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.25)}' +
+    '.bsw-btns[data-bs="rounded"] .bsw-btn{border-radius:26%}.bsw-btns[data-bs="square"] .bsw-btn{border-radius:0}' +
+    '.bsw-btns[data-bs="pill"] .bsw-btn{width:calc(var(--bsb,44px) * 1.6);border-radius:999px}' +
+    '.bsw-btn.bsw-img{background:none!important;box-shadow:none;border-radius:0!important}' +
+    '.bsw-btn img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none;user-select:none}' +
+    '.bsw-done[data-be="fade"] .bsw-btns{opacity:0;pointer-events:none}' +
+    '.bsw-done[data-be="slide"] .bsw-btns{transform:translateY(200%);pointer-events:none}' +
+    '@media (prefers-reduced-motion:reduce){.bsw-btns{transition:none}}' + THREE_CSS,
   render: (p, s, ctx) => output(p, s, ctx, false),
   runtime: RUNTIME,
   backupState: (p, s, ctx) => output(p, s, ctx, true),

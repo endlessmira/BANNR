@@ -16,7 +16,7 @@ async function swipeLeft(page: Page) {
   await page.mouse.up();
 }
 
-test('card swipe: swipe, vote with buttons, then the end screen CTA opens the landing page', async ({ page }) => {
+test('card swipe: swipe, vote with buttons, then the buttons fade out and a tap opens the landing page', async ({ page }) => {
   await newProject(page);
   await addCard(page, 'Card Swipe');
   await expect(page.locator('.hitbox[data-name="Card Swipe"]')).toHaveCSS('width', '480px');
@@ -30,10 +30,11 @@ test('card swipe: swipe, vote with buttons, then the end screen CTA opens the la
 
   const like = frame.locator('.bsw-btn[data-vote="like"]');
   for (let i = 0; i < 3; i++) await like.click();
-  await expect(frame.locator('.bsw-end')).toBeVisible();
+  await expect(frame.locator('.bsw')).toHaveClass(/bsw-done/);
+  await expect(frame.locator('.bsw-btns')).toHaveCSS('opacity', '0');
   await expect(page.locator('.events-log')).toContainText('swipe_complete');
   await expect(page.locator('.toast')).toHaveCount(0);
-  await frame.locator('.bsw-cta').click();
+  await page.locator('.preview-frame').click();
   await expect(page.locator('.toast')).toContainText('Test click');
 });
 
