@@ -19,7 +19,7 @@ import { useElementSize } from './hooks/useElementSize';
 import { findElement, findSize } from './ops';
 import { LayersPanel } from './panels/LayersPanel';
 import { PagesBar } from './panels/PagesBar';
-import { currentPage, pageView, projectPageView } from '@/model/pages';
+import { currentPage, pageView, projectPageView, projectPreviewFrom } from '@/model/pages';
 import { PropertiesPanel } from './panels/PropertiesPanel';
 import { SizesPanel } from './panels/SizesPanel';
 import { PreviewControls } from './PreviewControls';
@@ -129,7 +129,11 @@ export function EditorView({ onExit }: { onExit: () => void }) {
     const sz = project ? findSize(project, activeSizeId) : undefined;
     if (!project || !sz) return null;
     const pid = currentPage(sz, activePageId);
-    return { pageId: pid, view: pageView(sz, pid), project: projectPageView(project, sz.id, pid) };
+    return {
+      pageId: pid, view: pageView(sz, pid), project: projectPageView(project, sz.id, pid),
+      // The preview plays every page, starting from the page being edited.
+      preview: projectPreviewFrom(project, sz.id, pid),
+    };
   }, [project, activeSizeId, activePageId]);
 
   const size = project ? findSize(project, activeSizeId) : undefined;
@@ -137,6 +141,7 @@ export function EditorView({ onExit }: { onExit: () => void }) {
   const pageId = pageState?.pageId ?? null;
   const view = pageState?.view ?? size;
   const viewProject = pageState?.project ?? project;
+  const previewProject = pageState?.preview ?? project;
 
   const fit = stage.width > 0 && stage.height > 0
     ? Math.max(0.1, Math.min(1, (stage.width - FIT_MARGIN) / size.width, (stage.height - FIT_MARGIN) / size.height))
@@ -242,7 +247,7 @@ export function EditorView({ onExit }: { onExit: () => void }) {
                 <EditorCanvas project={viewProject} sizeId={size.id} assetUrls={assetUrls} zoom={zoom} />
               ) : (
                 <BannerPreview
-                  project={viewProject}
+                  project={previewProject}
                   sizeId={size.id}
                   assetUrls={assetUrls}
                   onTestClick={onTestClick}

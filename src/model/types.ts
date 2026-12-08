@@ -41,7 +41,27 @@ export interface ProjectSettings {
 /* ───────────── Size / Artboard ───────────── */
 
 /** A page of a size: its own set of layers (see model/pages.ts). */
-export interface Page { id: ID; name: string }
+export interface Page {
+  id: ID;
+  name: string;
+  /** Switch to another page after a set time (off by default). */
+  timerOn?: boolean;
+  /** Seconds on this page before it switches (default 5). */
+  after?: number;
+  /** The page it switches to (default: the next page, or the first after the last). */
+  next?: ID;
+}
+
+export type PageTransition = 'none' | 'fade' | 'slide-left' | 'slide-right' | 'slide-up' | 'slide-down' | 'flip';
+
+/** How pages change (size settings › Pages). */
+export interface PageSettings {
+  transition?: PageTransition;
+  /** Seconds. */
+  duration?: number;
+  /** The page shown from the animation limit on, and in the backup image (default: the last page). */
+  finalPage?: ID;
+}
 
 export interface Size {
   id: ID;
@@ -56,6 +76,9 @@ export interface Size {
   derivedFrom?: ID;
   /** Pages, each with its own layers (BannerElement.pageId). Missing = one page. */
   pages?: Page[];
+  pageSettings?: PageSettings;
+  /** Editor preview only (never saved): the page the preview starts on. */
+  previewPage?: ID;
   /** This size's own click-through URL. Missing or empty = the project's landing URL. */
   landingUrl?: string;
 }

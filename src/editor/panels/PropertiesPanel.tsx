@@ -5,6 +5,7 @@ import type { UploadTarget } from '../assets';
 import { FontsDialog } from '../fonts/FontsDialog';
 import { fontOptions } from '../fonts/fontOptions';
 import { AnimationSection, LoopSettings } from './AnimationSection';
+import { PagesSection } from './PagesSection';
 import { ComponentSettings } from '../componentPanel/ComponentSettings';
 import { canRotate } from '../componentPanel/actions';
 import { normalizeAngle } from '../geometry';
@@ -453,6 +454,7 @@ function SizeProperties({ size, onUpload }: { size: Size; onUpload: OnUpload }) 
           )}
         </Section>
 
+        <PagesSection />
         <LoopSettings size={size} />
         <ClickThroughSection size={size} />
         <ImageUploadSection />

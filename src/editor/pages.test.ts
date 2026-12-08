@@ -57,13 +57,14 @@ describe('pages (editor)', () => {
     expect(sz().elements).toHaveLength(5);
   });
 
-  it('the banner shows the first page for now; sizes generated from the master copy the pages', () => {
+  it('the banner holds every page, one shown at a time; sizes generated from the master copy the pages', () => {
     addPage('empty');
     addElement('text');
     const p = st().project!;
     const html = renderBanner(p, p.sizes[0]!.id, { resolveAsset: (x) => x }).html;
     expect(html).toContain('PAGE ONE');
-    expect(html).not.toContain('Your headline');
+    expect(html).toContain('Your headline');
+    expect(html.split('class="bannr-page"').length - 1).toBe(2);
     const g = adaptSize(p.sizes[0]!, 300, 250);
     expect(g.pages).toEqual(p.sizes[0]!.pages);
     expect(g.elements.map((e) => e.pageId)).toEqual(p.sizes[0]!.elements.map((e) => e.pageId));

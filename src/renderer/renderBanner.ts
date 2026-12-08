@@ -1,4 +1,5 @@
-import { pageElements } from '@/model/pages';
+import { finalPageId, pageElements } from '@/model/pages';
+import { pagesCss, pagesHtml, pagesJs } from './pages';
 import { getComponent } from '@/components/registry';
 import type { ComponentDefinition } from '@/components/types';
 import type { ID, Project, Size } from '@/model/types';
@@ -89,8 +90,11 @@ export function renderFragment(
     size, animation: engine, css: elementCss, components, componentMode: options.componentMode ?? 'live', resolveAsset,
   };
 
-  // Pages: until page switching exists (pages part 2), the banner shows the first page only.
-  const shown = pageElements(size, size.pages?.[0]?.id ?? null);
+  // Pages: 2+ pages are all rendered, one shown at a time (renderer/pages.ts). The backup shows the final page.
+  const multi = (size.pages?.length ?? 0) > 1 && ctx.componentMode === 'live';
+  const shown = multi
+    ? size.elements
+    : pageElements(size, ctx.componentMode === 'backup' ? finalPageId(size) : size.pages?.[0]?.id ?? null);
   const fontCss = fontFaceCss(project, collectFontFamilies(shown), resolveAsset);
   const bg = size.background;
   const bgLayers = [
@@ -98,7 +102,7 @@ export function renderFragment(
     paintCss(bg.fill),
   ].filter((v): v is string => Boolean(v));
 
-  const elementsHtml = renderElements(shown, ctx);
+  const elementsHtml = multi ? pagesHtml(size, (els) => renderElements(els, ctx)) : renderElements(shown, ctx);
   const defs = [...components].sort().map((t) => getComponent(t)).filter((d): d is ComponentDefinition => d !== undefined);
   const hasBorder = size.border.enabled && size.border.width > 0;
 
@@ -126,6 +130,7 @@ export function renderFragment(
       position: 'absolute', inset: '0', cursor: 'pointer', background: 'transparent', 'z-index': CLICK_LAYER_Z,
     }),
     engine.globalCss(size, project),
+    multi ? pagesCss(size, project) : '',
     defs.length > 0 ? RUNTIME_CSS : '',
     ...defs.map((d) => d.styles ?? ''),
     ...elementCss,
@@ -144,6 +149,7 @@ export function renderFragment(
 
   const js = [
     CORE_JS,
+    multi ? pagesJs(size, project) : '',
     engine.runtime(size, project),
     ...(defs.length > 0 ? [RUNTIME_JS, ...defs.map((d) => d.runtime), MOUNT_JS] : []),
   ]
