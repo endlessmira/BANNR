@@ -32,6 +32,10 @@ const SCHEMA: SettingsSchema = {
     options: [['circle', 'Circle'], ['rounded', 'Rounded square'], ['square', 'Square'], ['pill', 'Pill']],
     help: 'A button with its own image shows the image instead.',
   },
+  buttonGap: {
+    type: 'slider', label: 'Button distance', default: 20, min: 0, max: 100, step: 1, suffix: '%', when: SHOW,
+    help: 'From the centre of one button to the centre of the other, in % of the component width.',
+  },
   buttonsEnd: {
     type: 'select', label: 'Buttons after the last card', default: 'fade', when: SHOW,
     options: [['fade', 'Fade out'], ['slide', 'Slide down'], ['stay', 'Stay']],
@@ -78,7 +82,10 @@ function output(p: ResolvedProps, slots: ResolvedSlots, ctx: ComponentRenderCtx,
     // Lengths always with a unit (they are used inside calc()).
     rule(`${sel} .bsw`, { '--bsb': `${round(size)}px`, '--bse': `${round(clamp(Number(p.buttonsEndLength), 0.1, 2), 2)}s` }),
     rule(`${sel} .bsw-stack`, { bottom: btns ? `${round(ctx.height * 0.03 + size + 8)}px` : '0' }),
-    rule(`${sel} .bsw-btns`, { gap: `${round(Math.max(12, size * 0.35))}px` }),
+    // Button distance: centre to centre, in % of the component width; always at least 4 px between the buttons.
+    rule(`${sel} .bsw-btns`, {
+      gap: `${round(Math.max(4, (clamp(Number(p.buttonGap), 0, 100) / 100) * ctx.width - (shape === 'pill' ? size * 1.6 : size)))}px`,
+    }),
     rule(`${sel} .bsw-c`, { width: `${scale}%`, height: `${scale}%` }),
     rule(`${sel} .bsw-like`, { color: safeColor(String(p.likeColor), '#16a34a') }),
     rule(`${sel} .bsw-nope`, { color: safeColor(String(p.dislikeColor), '#e5484d') }),
@@ -114,6 +121,8 @@ const RUNTIME = String.raw`bannr.define('cardswipe', function (el, p) {
   function vote(dir) {
     if (k >= n) return;
     var c = cards[k];
+    // Above every card (max 100) and below the buttons (150), so it stays on top while it flies away.
+    c.style.zIndex = '140';
     c.style.transition = 'transform .35s ease-in,opacity .35s ease-in';
     c.style.transform = 'translateX(' + (dir * 150) + '%) rotate(' + (dir * 25) + 'deg)';
     c.style.opacity = '0';

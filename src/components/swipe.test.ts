@@ -37,6 +37,13 @@ describe('card swipe render', () => {
     expect(count(backup, 'data-vote="')).toBe(0);
   });
 
+  it('Button distance: centre to centre in % of the width (default 20 %), at least 4 px between the buttons', () => {
+    expect(defaultProps(cardswipe).buttonGap).toBe(20);
+    expect(cardswipe.render(defaultProps(cardswipe), {}, ctx).css).toContain('.bsw-btns{gap:16px');
+    expect(cardswipe.render(resolveProps(cardswipe, { buttonGap: 50 }), {}, ctx).css).toContain('.bsw-btns{gap:106px');
+    expect(cardswipe.render(resolveProps(cardswipe, { buttonShape: 'pill' }), {}, ctx).css).toContain('.bsw-btns{gap:4px');
+  });
+
   it('buttons: size and shape; an uploaded image replaces a button; they fade out by default', () => {
     const out = cardswipe.render(resolveProps(cardswipe, { buttonSize: 60, buttonShape: 'rounded' }), {}, ctx);
     expect(out.css).toContain('--bsb:60px');
@@ -124,6 +131,7 @@ describe('card swipe runtime', () => {
     el.fire('pointerdown', ev(200, plain)); el.fire('pointermove', ev(0, plain)); el.fire('pointerup', ev(0, plain));
     expect(cards[0]!.style.transform).toBe('translateX(-150%) rotate(-25deg)');
     expect(cards[0]!.nope.style.opacity).toBe('1');
+    expect(cards[0]!.style.zIndex).toBe('140'); // stays on top while it flies away
     expect(cards[1]!.style.transform).toBe('translateY(0%) scale(1)');
     expect(bannr.track).toHaveBeenCalledWith('interaction_start');
     expect(bannr.track).toHaveBeenCalledWith('dislike');

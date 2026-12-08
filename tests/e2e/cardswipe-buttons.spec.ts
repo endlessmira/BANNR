@@ -63,3 +63,24 @@ test('card swipe: after the last card the buttons slide down; a tap opens the la
   await page.locator('.preview-frame').click();
   await expect(page.locator('.toast')).toContainText('Test click');
 });
+
+test('card swipe: Button distance sets how far apart the buttons are; a voted card stays on top as it flies away', async ({ page }) => {
+  await addSwipe(page);
+  await expect(page.getByRole('slider', { name: 'Button distance', exact: true })).toHaveValue('20');
+  const box = page.getByRole('spinbutton', { name: 'Button distance value', exact: true });
+  await box.fill('50');
+  await box.blur();
+  // Centre to centre = 50 % of the component width (the same in any zoom).
+  await expect.poll(async () => {
+    const comp = (await page.locator('.canvas-render .bsw').boundingBox())!;
+    const a = (await page.locator('.canvas-render .bsw-no').boundingBox())!;
+    const b = (await page.locator('.canvas-render .bsw-yes').boundingBox())!;
+    return Math.abs(((b.x + b.width / 2) - (a.x + a.width / 2)) / comp.width * 100 - 50);
+  }).toBeLessThan(2);
+
+  await page.getByRole('button', { name: 'Preview / Interact', exact: true }).click();
+  const frame = page.frameLocator('.preview-frame');
+  await expect(frame.locator('.el-component')).toHaveCSS('touch-action', 'pan-y');
+  await frame.locator('.bsw-btn[data-vote="like"]').click();
+  await expect(frame.locator('.bsw-c[data-c="0"]')).toHaveCSS('z-index', '140');
+});
