@@ -173,6 +173,7 @@ Full rules: **BANNR-PATCH-GUIDE.md**. In short:
   - Tell the user the expected test totals after each change (now **341 unit, 133 browser**).
 - **Reading the repo:** `raw.githubusercontent.com/endlessmira/BANNR/main/PATH` works; github.com tree / search / commit pages and api.github.com are blocked, so ask the user for `ls` or `git ls-files` output.
 - **Line endings:** Windows CRLF breaks bash. Downloading avoids it; when pasting, set VS Code to LF.
+- **No `!` in `node -e "…"`:** Git Bash treats `!` in double quotes as history expansion ("event not found"). Use a `cat > .bannr-fix.cjs <<'EOF'` file instead.
 
 ## 9. Updates since the design revamp (December 2026)
 
@@ -244,6 +245,7 @@ Built from the Design Manual (`BANNR-Design-System.html`). Patches followed `BAN
   - `page.mouse` doesn't scroll, so `scrollIntoView` first.
   - Read colours after transitions finish (`getAnimations().finished`).
   - `getByLabel` also matches non-form elements such as layer names, so use `getByRole`.
+  - **Slider settings:** the slider has the setting's name (`getByRole('slider', { name: 'Bleed amount' })`); its number box adds "value" (`spinbutton` "Bleed amount value").
 - **Long chats** hit image limits. Start a new chat with a handover after pushing.
 
 ## 10. Open items / backlog
