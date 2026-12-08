@@ -3,7 +3,8 @@ import { DEMO_ASSET_URLS } from '@/app/assetUrls';
 import { createImage } from '@/model/factories';
 import type { AssetRef, ID, Project } from '@/model/types';
 import { assetStore } from '@/persistence';
-import { compressImage, resizeLimit } from './compress';
+import { resizeLimit } from './compress';
+import { imageBatch, processImage } from './imageOptions';
 import { mutateSize } from './mutate';
 import { findElement } from './ops';
 import { useEditorStore } from './store/editorStore';
@@ -124,15 +125,18 @@ export async function uploadImages(files: Iterable<File>, target: UploadTarget =
   const warnings: string[] = [];
   const limit = resizeLimit(useEditorStore.getState().project?.sizes ?? []);
   let added = 0;
-  for (const file of files) {
+  const list = [...files];
+  const batch = imageBatch(target.kind === 'element' ? list.length : 1);
+  for (const file of list) {
     const type = file.type || (file.name.toLowerCase().endsWith('.svg') ? 'image/svg+xml' : '');
     if (!IMAGE_TYPES.includes(type)) {
       warnings.push(`${file.name}: unsupported file type. Use PNG, JPG, GIF, WebP or SVG.`);
       continue;
     }
     const dims = await imageSize(file);
-    const c = await compressImage(file, type, dims, limit);
-    const stored = await assetStore.put(c.blob, file.name);
+    const c = await processImage(file, type, dims, limit, batch);
+    if (!c) { if (target.kind !== 'element') break; continue; } // cancelled in the image popup
+    const stored = await assetStore.put(c.blob, c.name);
     const ref: AssetRef = {
       ...stored,
       width: c.width,
@@ -173,8 +177,9 @@ export async function storeImage(file: File): Promise<{ ref: AssetRef; notes: st
   if (!IMAGE_TYPES.includes(type)) throw new Error(`${file.name}: unsupported file type. Use PNG, JPG, GIF, WebP or SVG.`);
   const limit = resizeLimit(useEditorStore.getState().project?.sizes ?? []);
   const dims = await imageSize(file);
-  const c = await compressImage(file, type, dims, limit);
-  const stored = await assetStore.put(c.blob, file.name);
+  const c = await processImage(file, type, dims, limit);
+  if (!c) throw new Error(`${file.name} was not added.`);
+  const stored = await assetStore.put(c.blob, c.name);
   const ref: AssetRef = { ...stored, width: c.width, height: c.height, ...(c.changed ? { originalBytes: file.size } : {}) };
   urlCache.set(ref.id, await blobToDataUrl(c.blob));
   notify();

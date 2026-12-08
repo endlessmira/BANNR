@@ -4,6 +4,13 @@ export const field = (page: Page, name: string) => page.getByRole('spinbutton', 
 
 /** Creates a new (empty) Adform project and waits for the editor. */
 export async function newProject(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    try {
+      if (!localStorage.getItem('bannr:imageOptions')) {
+        localStorage.setItem('bannr:imageOptions', JSON.stringify({ ask: false, preset: 'recommended', jpg: false, maxSide: 1920, quality: 82 }));
+      }
+    } catch { /* storage blocked */ }
+  });
   await page.goto('/');
   await page.getByRole('button', { name: '+ New project' }).click();
   await page.getByLabel('Client name', { exact: true }).fill('Test client');

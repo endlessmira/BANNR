@@ -48,6 +48,14 @@ function frameDecls(el: BannerElement): Decls {
   };
 }
 
+/** Text layers have no box stroke: they use Text outline. */
+function withoutStroke(box: BoxStyle | undefined): BoxStyle | undefined {
+  if (!box?.stroke) return box;
+  const b = { ...box };
+  delete b.stroke;
+  return b;
+}
+
 function boxDecls(box: BoxStyle | undefined): Decls {
   if (!box) return {};
   const stroke = box.stroke && box.stroke.width > 0 ? box.stroke : undefined;
@@ -58,6 +66,21 @@ function boxDecls(box: BoxStyle | undefined): Decls {
     'box-shadow': box.shadows?.length ? box.shadows.map(shadowCss).join(',') : undefined,
   };
 }
+
+const STROKE_CSS = (sel: string): string =>
+  `${sel}{position:relative}${sel}>.bnr-ts{position:absolute;inset:inherit;left:0;top:0;width:100%;height:100%;` +
+  `display:inherit;flex-direction:inherit;justify-content:inherit;align-items:inherit;padding:inherit;box-sizing:border-box;` +
+  `color:transparent;text-shadow:none;pointer-events:none;user-select:none}${sel}>span:not(.bnr-ts){position:relative}`;
+
+/** The text outline sits on a copy behind the letters, so only its outer half shows (outside the letters). */
+function strokeLayer(t: TextStyle, text: string): string {
+  const s = t.textStroke;
+  if (!s || !(s.width > 0)) return '';
+  const col = safeColor(s.color, '#000');
+  return `<span class="bnr-ts" aria-hidden="true" style="-webkit-text-stroke:${px(Math.round(s.width * 20) / 10)} ${col};` +
+    `paint-order:stroke fill;stroke-linejoin:${s.join === 'miter' ? 'miter' : 'round'}">${escapeText(text)}</span>`;
+}
+const hasStroke = (t: TextStyle): boolean => !!t.textStroke && t.textStroke.width > 0;
 
 function textDecls(t: TextStyle): Decls {
   return {
@@ -120,8 +143,9 @@ export function renderElement(el: BannerElement, ctx: RenderContext): string {
 
   switch (el.type) {
     case 'text':
-      ctx.css.push(rule(sel, { ...frame, ...boxDecls(el.box), ...textDecls(el.textStyle) }));
-      return `<div id="${id}" class="${cls}"><span>${escapeText(el.text)}</span></div>`;
+      ctx.css.push(rule(sel, { ...frame, ...boxDecls(withoutStroke(el.box)), ...textDecls(el.textStyle) }));
+      if (hasStroke(el.textStyle)) ctx.css.push(STROKE_CSS(sel));
+      return `<div id="${id}" class="${cls}">${strokeLayer(el.textStyle, el.text)}<span>${escapeText(el.text)}</span></div>`;
 
     case 'image': {
       const src = ctx.resolveAsset(el.assetId);
@@ -151,7 +175,8 @@ export function renderElement(el: BannerElement, ctx: RenderContext): string {
           overflow: 'hidden',
         }),
       );
-      return `<div id="${id}" class="${cls}"><span>${escapeText(el.label)}</span></div>`;
+      if (hasStroke(el.textStyle)) ctx.css.push(STROKE_CSS(sel));
+      return `<div id="${id}" class="${cls}">${strokeLayer(el.textStyle, el.label)}<span>${escapeText(el.label)}</span></div>`;
 
     case 'group':
       ctx.css.push(rule(sel, frame));

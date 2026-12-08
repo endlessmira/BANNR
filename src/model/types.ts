@@ -101,7 +101,11 @@ export interface TextStyle {
   verticalAlign: 'top' | 'middle' | 'bottom';
   textTransform: 'none' | 'uppercase' | 'lowercase' | 'capitalize';
   textShadow?: TextShadow;
+  /** Outline around the letters, drawn outside them (a copy behind the text), so they keep their weight. */
+  textStroke?: TextStroke;
 }
+
+export interface TextStroke { width: number; color: string; join: 'round' | 'miter' }
 
 /* ───────────── Animation ───────────── */
 

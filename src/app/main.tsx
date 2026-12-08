@@ -1,3 +1,4 @@
+import { ImageDialogHost } from '@/ui/imageDialog';
 import { MenuHost } from '@/ui/menu';
 import { ConfirmHost } from '@/ui/confirm';
 import { StrictMode } from 'react';
@@ -40,7 +41,8 @@ import '@/styles/links.css';
 import '@/styles/screen-lock.css';
 import '@/styles/select-align.css';
 import '@/styles/grid-selects.css';
+import '@/styles/image-dialog.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('#root element missing');
-createRoot(root).render(<StrictMode><App /><MenuHost /><ConfirmHost /></StrictMode>);
+createRoot(root).render(<StrictMode><App /><MenuHost /><ConfirmHost /><ImageDialogHost /></StrictMode>);

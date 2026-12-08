@@ -1,3 +1,4 @@
+import { ImageUploadSection } from './ImageUploadSection';
 import { useState } from 'react';
 import type { BannerElement, BoxStyle, ComponentElement, GroupElement, ID, ImageElement, Size, TextStyle } from '@/model/types';
 import type { UploadTarget } from '../assets';
@@ -188,6 +189,34 @@ function Typography({ id, t, isText }: { id: ID; t: TextStyle; isText: boolean }
         )}
       </div>
       <SelectField label="Case" value={t.textTransform} options={CASES} onChange={(v) => editText(id, 'case', (x) => { x.textTransform = v; })} />
+      <div className="ps-switch" data-ps-switch="text-outline" data-on={!!t.textStroke}>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={!!t.textStroke}
+            onChange={(e) => {
+              const on = e.target.checked;
+              editText(id, 'tst-on', (x) => {
+                if (on) x.textStroke = { width: 2, color: '#000000', join: 'round' };
+                else delete x.textStroke;
+              });
+            }}
+          />
+          Text outline
+        </label>
+        {t.textStroke && (
+          <>
+            <div className="grid2">
+              <NumberField label="Width" ariaLabel="Text outline width" min={0.5} max={12} step={0.5} suffix="px" value={t.textStroke.width}
+                onChange={(v) => editText(id, 'tst-w', (x) => { if (x.textStroke) x.textStroke.width = Math.min(12, Math.max(0.5, v)); })} />
+              <SelectField label="Join" ariaLabel="Text outline join" value={t.textStroke.join} options={[['round', 'Round'], ['miter', 'Miter (sharp)']]}
+                onChange={(v) => editText(id, 'tst-j', (x) => { if (x.textStroke) x.textStroke.join = v; })} />
+            </div>
+            <ColorField label="Outline color" ariaLabel="Text outline color" value={t.textStroke.color}
+              onChange={(c) => editText(id, 'tst-c', (x) => { if (x.textStroke) x.textStroke.color = c; })} />
+          </>
+        )}
+      </div>
       <div className="ps-switch" data-ps-switch="text-shadow" data-on={!!ts}>
         <label className="check">
           <input
@@ -315,6 +344,7 @@ function BoxSections({ el }: { el: Exclude<BannerElement, GroupElement | Compone
         </Section>
       )}
 
+      {el.type !== 'text' && (
       <Section title="Stroke">
         <div className="ps-switch" data-ps-switch="stroke" data-on={!!stroke}>
           <label className="check">
@@ -345,6 +375,7 @@ function BoxSections({ el }: { el: Exclude<BannerElement, GroupElement | Compone
         </div>
         {/* The corner radius is in the Corners section. */}
       </Section>
+      )}
 
       <Section title="Shadow">
         <div className="ps-switch" data-ps-switch="shadow" data-on={!!shadow}>
@@ -424,6 +455,7 @@ function SizeProperties({ size, onUpload }: { size: Size; onUpload: OnUpload }) 
 
         <LoopSettings size={size} />
         <ClickThroughSection size={size} />
+        <ImageUploadSection />
         <Section title="Border">
           <div className="ps-switch" data-ps-switch="border" data-on={size.border.enabled}>
             <label className="check">
