@@ -39,6 +39,7 @@ import '@/styles/menus.css';
 import '@/styles/links.css';
 import '@/styles/screen-lock.css';
 import '@/styles/select-align.css';
+import '@/styles/grid-selects.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('#root element missing');

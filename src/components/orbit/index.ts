@@ -1,6 +1,14 @@
 import { px, round, rule, safeColor } from '@/renderer/css';
 import { HINT_FIELD, TAP_FIELD, THREE_CSS, faceContent } from '../three';
+import { NAV_FIELDS, type NavNames, navCss } from '../nav';
 import type { ComponentDefinition, ComponentRenderCtx, ResolvedProps, ResolvedSlots, SettingsSchema } from '../types';
+
+const NAV: NavNames = { pre: 'bco', on: 'bco-cur' };
+const ARROW_KEYS = ['arrows', 'arrowIcon', 'arrowSize', 'arrowGap', 'arrowX', 'arrowY', 'navColor', 'arrowsOnHover'];
+/** The Carousel's arrow settings. Arrows start off here. */
+const ARROW_FIELDS = Object.fromEntries(
+  Object.entries(NAV_FIELDS).filter(([k]) => ARROW_KEYS.includes(k)).map(([k, f]) => [k, k === 'arrows' ? { ...f, default: false } : f]),
+) as unknown as SettingsSchema;
 
 const SCHEMA: SettingsSchema = {
   autoRotate: { type: 'toggle', label: 'Auto-rotate', default: true },
@@ -12,9 +20,14 @@ const SCHEMA: SettingsSchema = {
   radius: { type: 'slider', label: 'Ring width', default: 36, min: 20, max: 48, step: 1, suffix: '%' },
   tilt: { type: 'slider', label: 'Ring tilt', default: 15, min: 0, max: 40, step: 1, suffix: '°' },
   itemSize: { type: 'slider', label: 'Item size', default: 30, min: 15, max: 45, step: 1, suffix: '%' },
+  backOpacity: {
+    type: 'slider', label: 'Back items opacity', default: 45, min: 0, max: 100, step: 5, suffix: '%',
+    help: 'How visible the items behind the front one are. 100 % = they never fade.',
+  },
   centerSize: { type: 'slider', label: 'Centre size', default: 34, min: 0, max: 60, step: 1, suffix: '%' },
   centerBg: { type: 'color', label: 'Centre background', default: 'transparent' },
   fit: { type: 'select', label: 'Image fit', default: 'contain', options: [['contain', 'Contain'], ['cover', 'Cover']] },
+  ...ARROW_FIELDS,
   ...HINT_FIELD,
   ...TAP_FIELD,
 };
@@ -24,14 +37,14 @@ const SCHEMA: SettingsSchema = {
  * depth order, back items dimmed), so items always face the viewer and the backup image matches exactly.
  * The runtime uses the same formula.
  */
-export function placeItem(i: number, n: number, ang: number, R: number, tiltDeg: number): string {
+export function placeItem(i: number, n: number, ang: number, R: number, tiltDeg: number, back = 0.45): string {
   const a = ((ang + (i * 360) / n) * Math.PI) / 180;
   const x = Math.sin(a) * R;
   const z = Math.cos(a) * R;
   const k = (z / R + 1) / 2;
   const y = z * Math.sin((tiltDeg * Math.PI) / 180);
   return `transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${(0.6 + 0.4 * k).toFixed(3)});` +
-    `opacity:${(0.45 + 0.55 * k).toFixed(2)};z-index:${Math.round(k * 100) + 1}`;
+    `opacity:${(back + (1 - back) * k).toFixed(2)};z-index:${Math.round(k * 100) + 1}`;
 }
 
 function output(p: ResolvedProps, slots: ResolvedSlots, ctx: ComponentRenderCtx) {
@@ -40,11 +53,13 @@ function output(p: ResolvedProps, slots: ResolvedSlots, ctx: ComponentRenderCtx)
   const m = Math.min(ctx.width, ctx.height);
   const R = round((ctx.width * Number(p.radius)) / 100);
   const tiltDeg = Number(p.tilt);
+  const bo = Number(p.backOpacity);
+  const backOp = Number.isFinite(bo) ? Math.min(1, Math.max(0, bo / 100)) : 0.45;
   const item = round((m * Number(p.itemSize)) / 100);
   const cs = round((m * Number(p.centerSize)) / 100);
   const items: string[] = [];
   for (let i = 0; i < n; i++) {
-    items.push(`<div class="bco-i" data-link="${i}" style="${placeItem(i, n, 0, R, tiltDeg)}">${faceContent(imgs[i], String(p.fit), i, String(i + 1))}</div>`);
+    items.push(`<div class="bco-i" data-link="${i}" style="${placeItem(i, n, 0, R, tiltDeg, backOp)}">${faceContent(imgs[i], String(p.fit), i, String(i + 1))}</div>`);
   }
   const center = cs > 0 ? `<div class="bco-c">${faceContent(slots.center?.[0], 'contain', 0, 'LOGO')}</div>` : '';
   const css = [
@@ -52,8 +67,13 @@ function output(p: ResolvedProps, slots: ResolvedSlots, ctx: ComponentRenderCtx)
     rule(`${ctx.sel} .bco-c`, {
       width: px(cs), height: px(cs), 'margin-left': px(-cs / 2), 'margin-top': px(-cs / 2), background: safeColor(String(p.centerBg)),
     }),
+    navCss(p, ctx.sel, NAV),
   ].join('\n');
-  return { html: `<div class="bco" data-r="${R}" data-tilt="${tiltDeg}">${center}${items.join('')}</div>`, css };
+  const nav = p.arrows === true && n > 1
+    ? '<button type="button" class="bco-nav bco-prev" data-nav="prev" aria-label="Previous">‹</button>' +
+      '<button type="button" class="bco-nav bco-next" data-nav="next" aria-label="Next">›</button>'
+    : '';
+  return { html: `<div class="bco" data-r="${R}" data-tilt="${tiltDeg}">${center}${items.join('')}${nav}</div>`, css };
 }
 
 const RUNTIME = String.raw`bannr.define('orbit', function (el, p) {
@@ -65,17 +85,46 @@ const RUNTIME = String.raw`bannr.define('orbit', function (el, p) {
   var ang = 0, a0 = 0, vel = 0, dragging = false, started = false, idle = 0, auto = 0, w = 1;
   var spd = (Number(p.speed) || 25) / 1000, stopAfter = Math.min(30, Math.max(1, Number(p.autoStop) || 15)) * 1000;
   var autoOn = !!p.autoRotate && !bannr.reducedMotion;
+  var bo = Number(p.backOpacity); bo = isFinite(bo) ? Math.min(1, Math.max(0, bo / 100)) : 0.45;
   el.style.touchAction = 'pan-y';
+  var step = 360 / n, tgt = null;
+  // Arrows are handled before the drag/tap gesture: a click always turns the ring and never opens the landing page.
+  function spin(dir) {
+    stopHint();
+    if (!started) { started = true; bannr.track('interaction_start'); }
+    vel = 0; idle = 4000;
+    var base = tgt !== null ? tgt : Math.round(ang / step) * step;
+    tgt = base + dir * step;
+    if (bannr.reducedMotion) { ang = tgt; tgt = null; draw(); }
+    bannr.track('spin');
+    lp.start();
+  }
+  function onNav(e) {
+    var b = e.target && e.target.closest ? e.target.closest('[data-nav]') : null;
+    if (!b) return;
+    e.stopPropagation();
+    if (e.cancelable) e.preventDefault();
+    spin(b.getAttribute('data-nav') === 'next' ? -1 : 1);
+  }
+  // Enter or Space on a focused arrow (a keyboard click has detail 0).
+  function onNavKey(e) { if (e.detail === 0) onNav(e); }
+  el.addEventListener('pointerdown', onNav, true);
+  el.addEventListener('click', onNavKey, true);
   function draw() {
     for (var i = 0; i < n; i++) {
       var a = (ang + i * 360 / n) * Math.PI / 180, x = Math.sin(a) * R, z = Math.cos(a) * R, k = (z / R + 1) / 2, s = items[i].style;
       s.transform = 'translate(' + x.toFixed(1) + 'px,' + (z * Math.sin(tl)).toFixed(1) + 'px) scale(' + (0.6 + 0.4 * k).toFixed(3) + ')';
-      s.opacity = (0.45 + 0.55 * k).toFixed(2);
+      s.opacity = (bo + (1 - bo) * k).toFixed(2);
       s.zIndex = String(Math.round(k * 100) + 1);
     }
   }
   var lp = bannr.loop(function (dt) {
     if (dragging) return;
+    if (tgt !== null) {
+      var d = tgt - ang;
+      if (Math.abs(d) < 0.2) { ang = tgt; tgt = null; } else ang += d * Math.min(1, dt / 120);
+      draw(); return;
+    }
     if (vel !== 0) {
       ang += vel * dt; vel *= Math.pow(0.995, dt);
       if (Math.abs(vel) < 0.001) vel = 0;
@@ -87,7 +136,7 @@ const RUNTIME = String.raw`bannr.define('orbit', function (el, p) {
   });
   var stopHint = p.hint ? bannr.hint(root, 1500) : function () {};
   var off = bannr.gesture(el, {
-    start: function () { stopHint(); vel = 0; },
+    start: function () { stopHint(); vel = 0; tgt = null; },
     move: function (g) {
       if (!dragging) {
         dragging = true; a0 = ang; w = el.offsetWidth || 1;
@@ -104,7 +153,7 @@ const RUNTIME = String.raw`bannr.define('orbit', function (el, p) {
     }
   }, { tapToExit: p.tapToExit !== false });
   if (autoOn) lp.start();
-  return { destroy: function () { lp.stop(); off(); stopHint(); } };
+  return { destroy: function () { lp.stop(); off(); stopHint(); el.removeEventListener('pointerdown', onNav, true); el.removeEventListener('click', onNavKey, true); } };
 });`;
 
 export const orbit: ComponentDefinition = {
@@ -130,7 +179,10 @@ export const orbit: ComponentDefinition = {
   styles:
     '.bco{position:relative;width:100%;height:100%;overflow:hidden}' +
     '.bco-i,.bco-c{position:absolute;left:50%;top:50%;overflow:hidden;border-radius:8px}.bco-c{z-index:51}' +
-    '.bco img{display:block;width:100%;height:100%;-webkit-user-drag:none;user-select:none}' + THREE_CSS,
+    '.bco img{display:block;width:100%;height:100%;-webkit-user-drag:none;user-select:none}' +
+    '.bco-nav{position:absolute;top:50%;z-index:300;width:28px;height:28px;margin-top:-14px;padding:0;border:0;border-radius:50%;' +
+    'background:rgba(255,255,255,.8);color:inherit;font:700 18px/28px Arial,sans-serif;cursor:pointer}.bco-prev{left:6px}.bco-next{right:6px}' +
+    THREE_CSS,
   render: (p, s, ctx) => output(p, s, ctx),
   runtime: RUNTIME,
   backupState: (p, s, ctx) => output(p, s, ctx),

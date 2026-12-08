@@ -1,0 +1,4 @@
+/* Properties rows with a dropdown: two columns (one when the panel is narrow); the dropdown fits its column.
+   Rows with only number boxes (X Y W H, shadow values) keep their own columns. */
+.panel-right .grid2:has(> .sf) { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.panel-right .grid2 > .sf > select { flex: 1 1 auto; width: auto; min-width: 0; max-width: var(--pick-w, 240px); }
