@@ -29,18 +29,19 @@ test('peel: dragging peels the sticker off without opening the landing page; the
   await expect(page.locator('.toast')).toContainText('Test click');
 });
 
-test('hover reveal: hovering reveals every tile, then the end screen CTA opens the landing page', async ({ page }) => {
+test('hover reveal: hovering reveals every tile, then the component fades away and a click opens the landing page', async ({ page }) => {
   await newProject(page);
   await addCard(page, 'Hover Reveal');
+  await page.getByRole('spinbutton', { name: 'Wait after the last reveal', exact: true }).fill('0');
   await page.getByRole('button', { name: 'Preview / Interact', exact: true }).click();
   const frame = page.frameLocator('.preview-frame');
   await expect(frame.locator('.el-component')).toHaveCSS('touch-action', 'pan-y');
 
   const tiles = frame.locator('.bhr-t');
   for (let i = 0; i < 4; i++) await tiles.nth(i).hover();
-  await expect(frame.locator('.bhr-end')).toBeVisible();
-  await expect(page.locator('.events-log')).toContainText('end_screen');
-  await expect(page.locator('.toast')).toHaveCount(0);
-  await frame.locator('.bhr-cta').click();
+  await expect(frame.locator('.bhr')).toHaveClass(/bhr-gone/);
+  await expect(page.locator('.events-log')).toContainText('reveal_all');
+  await expect(frame.locator('.el-component')).toHaveCSS('pointer-events', 'none');
+  await page.locator('.preview-frame').click();
   await expect(page.locator('.toast')).toContainText('Test click');
 });
