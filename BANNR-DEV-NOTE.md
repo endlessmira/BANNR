@@ -57,27 +57,31 @@ React 18 + TypeScript (strict) + Vite, Zustand + Immer (snapshot undo/redo with 
 ## 4. Architecture
 
     src/
-      app/            shell, dashboard, routing (#/p/id), BannerPreview (iframe)
-      model/          types.ts (schema v2), factories, migrations, sizes, adapt, animation, emphasis, fonts, color
+      app/            shell, dashboard (clients, recent: dashboard/groups.ts), routing (#/p/id), BannerPreview (iframe)
+      model/          types.ts (schema v2), factories, migrations, sizes, adapt, animation, emphasis, fonts, color, landing (URL per size)
       renderer/       PURE Project JSON to HTML/CSS/JS (renderBanner / renderFragment, renderElement), sanitisers, preview shim
       renderer/animation/  engine.ts, static.ts, cssKeyframes.ts (entrance, emphasis, exit)
       editor/         EditorView (layout, Space key, drops), DropOverlay + dropKind + dropFiles (drag and drop),
-                      store, canvas, panels, timeline, fonts, assets, componentPanel (settings, slots, emptyImage), hooks
-      export/         adapters/ (one file per platform + registry), pipeline.ts, backup.ts, ExportDialog, KbCounter
-      validation/     rules.ts (shared checks), components.ts (component checks)
+                      store, canvas, panels, timeline, fonts, assets, componentPanel (settings, slots, emptyImage, fieldGroups,
+                      GroupedFields, slotOrder), hooks, imageOptions + png8 (Add image popup, 256-colour PNG),
+                      layerMenu (right-click), assetUrlsContext (thumbnails)
+      export/         adapters/ (one file per platform + registry), links.ts (numbered click tags, wraps every adapter),
+                      pipeline.ts, backup.ts, ExportDialog, KbCounter
+      validation/     rules.ts (shared checks), components.ts (component checks), links.ts (click tag checks)
       components/     one folder per component + registry.ts, settings.ts, types.ts;
                       shared: three.ts (3D helpers, hint and tap settings), nav.ts (arrows and dots),
                       transitions.ts (carousel transitions), game.ts, fit.ts, time.ts
+      ui/             menu.tsx (context menus), confirm.tsx (confirm popups), imageDialog.tsx (Add image popup)
       runtime/        runtime.ts: shared bannr runtime (only included when a size uses components)
-      persistence/    repository interfaces + IndexedDB
-      styles/         one CSS file per feature (imported in app/main.tsx)
-    tests/e2e/        Playwright specs (helpers.ts: newProject, addAt, field)
+      persistence/    repository interfaces + IndexedDB, clients.ts (clients, own database), recent.ts (recently opened)
+      styles/         one CSS file per feature (imported in app/main.tsx; the order matters, see § 9)
+    tests/e2e/        Playwright specs (helpers.ts: newProject (adds "Test client", image popup off), addAt, field)
 
 Key principles:
 - **One renderer for everything:** canvas (Shadow DOM), preview iframe, backup image and export use the same render functions. The edit canvas disables all animations and transitions.
 - **Click layer at the bottom.** Normal layers have `pointer-events:none`; interactive components opt back in (`bannr-interactive`).
-- **All click-throughs go through `bannr.exit()`**, defined by the adapter. `bannr.track(name)` reports events (preview shows an Events pill). Validation blocks `window.open` / location changes outside `bannr.exit()`.
-- **Assets** are content-addressed (SHA-256). Images are compressed on upload (canvas; longest side max 2× the largest banner side, min 960; quality 0.82; PNG stays PNG; SVG/GIF untouched).
+- **All click-throughs go through `bannr.exit()`** (or `bannr.exit(n)` for an item's numbered click tag), defined by the adapter. `bannr.track(name)` reports events (preview shows an Events pill). Validation blocks `window.open` / location changes outside `bannr.exit()`.
+- **Assets** are content-addressed (SHA-256). Each new image opens the **Add image** popup (Original / Recommended / Smaller / Smallest / Custom; PNG → JPG for opaque PNGs; 256-colour PNG for the rest; see § 9). Recommended is the old automatic compression: longest side max 2× the largest banner side, min 960; quality 0.82. SVG/GIF are untouched.
 - **Fonts:** Google Fonts downloaded once (latin + optional latin-ext) and stored; custom uploads validated with FontFace. All embedded; no external requests at runtime.
 
 ## 5. Platform adapters (src/export/adapters/)
@@ -85,10 +89,14 @@ Key principles:
 - **Adform:** DHTML loader in the head, `dhtml.getVar('clickTAG', fallback)`, `manifest.json`. Preview uses a dhtml stub.
 - **CM360 / DV360** (separate files): `ad.size` meta + unminified `var clickTag = "..."` in the head.
 - **TTD:** `ad.size` + `getClickTag()` reading the query string case-insensitively, falling back to the landing URL.
+- **Default** (no ad server): `ad.size` + `clickTag` read from the query string in any casing, then `window.clickTag` / `clickTAG`, then the landing URL.
+- **Flashtalking:** `ad.size`, Flashtalking's `html5API.js` from cdn.flashtalking.com, `manifest.js` (size + `clickTagCount`), clicks via `myFT.clickTag(n)`. Outside Flashtalking and in the preview, `window.clickTag`.
+- **Every adapter is wrapped by `withLinks`** (`export/links.ts`): items with their own URL get numbered click tags (`clickTag1` …; Adform `clickTAG1` in manifest.json; Flashtalking click tag n + 1; TTD and Default read them from the URL). Without item URLs the output is unchanged.
+- **The platform can be changed after a project is created** (editor header, project cards). The click code is always generated from it.
 
-Limits used (from search summaries, **not verified on the official pages**): Adform 300 KB hard (assumed) + 150 KB recommended warning, 100 files; CM360 10 MB, 100 files; DV360 5 MB served, 100 files; TTD 300 KB, **10 files**, no font types, backup max 150 KB.
+Limits used (from search summaries, **not verified on the official pages**): Adform 300 KB hard (assumed) + 150 KB recommended warning, 100 files; CM360 10 MB, 100 files; DV360 5 MB served, 100 files; TTD 300 KB, **10 files**, no font types, backup max 150 KB; Default 5 MB, 100 files (the shared 300 KB weight warning still applies); Flashtalking 2 MB hard + 200 KB recommended (publisher limits vary), 100 files.
 
-**To check on first real uploads:** exact spec URLs (currently help-centre home pages, marked TODO); Adform hard limit and file types; that CM360 and Adform accept an **empty click tag**; TTD fonts and the 10-file limit; the **Adform DHTML event-tracking call** for `bannr.track` (not wired; trackEvent is a no-op everywhere).
+**To check on first real uploads:** exact spec URLs (currently help-centre home pages, marked TODO); Adform hard limit and file types; that CM360 and Adform accept an **empty click tag**; TTD fonts and the 10-file limit; the **Adform DHTML event-tracking call** for `bannr.track` (not wired; trackEvent is a no-op everywhere); **Flashtalking:** `myFT.clickTag(n)`, whether subfolders are allowed (BANNR uses `images/`), weight limits; **multiple click tags** on each platform (DV360 direct uploads may use only `clickTag`).
 
 Export: one zip per size named `{PROJECT_NAME}_{PLATFORM}_{W}x{H}.zip`, index.html at the root, only used images/fonts in `images/` and `fonts/`. Backup JPG is separate (never inside the zip). "All sizes" = one zip of all size zips + backups. Minification: not implemented yet.
 
