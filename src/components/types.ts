@@ -14,6 +14,9 @@ interface FieldBase {
   hidden?: boolean;
   /** Only shown when the setting `key` (in the same item) has one of these values. */
   when?: { key: string; is: readonly string[] };
+  /** Puts the setting in this row of the settings panel (a RowId in editor/componentPanel/fieldGroups.ts),
+   *  instead of the row worked out from its name. Unknown rows are ignored. */
+  row?: string;
 }
 
 /** One setting. The settings panel is generated from these. */

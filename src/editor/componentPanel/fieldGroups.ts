@@ -36,6 +36,8 @@ const words = (key: string): string =>
 /** The row a setting belongs to, worked out from its key, label and unit. */
 export function rowOf(key: string, f: SettingField): RowId {
   if (f.type === 'group') return 'items';
+  // A setting can choose its row (e.g. Lens glow sits with Lens shadow).
+  if (f.row !== undefined && Object.prototype.hasOwnProperty.call(SECTION_OF, f.row)) return f.row as RowId;
   const secs = (f.type === 'number' || f.type === 'slider') && f.suffix === 's' ? ' seconds' : '';
   const s = `${words(key)} ${f.label.toLowerCase()}${secs}`;
   for (const [row, re] of RULES) if (re.test(s)) return row;

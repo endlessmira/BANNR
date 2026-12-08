@@ -2,7 +2,7 @@
 
 Browser-based HTML5 banner builder: drag-and-drop editor, animation, 25 interactive rich media components, and export of ad-server-ready zips for **Adform, CM360, DV360 and The Trade Desk**. Everything runs client-side.
 
-Status: **Phases 1–7 done**, plus two rounds of beta-test fixes. **All verified:** 346 Vitest unit tests (69 files) and 135 Playwright browser tests (82 spec files) passing. Latest work: Components panel regrouped (three columns, one card per component, Cascade removed), one **Add shape** button, **Empty layers**, **drag and drop**, **rounded corners**, simpler carousel arrows (icon only, X / Y and distance in %), **carousel transitions**, and Carousel Set with transparent slides and full-size layers. Everything is committed and pushed.
+Status: **Phases 1–7 done**, plus two rounds of beta-test fixes. **All verified:** 352 Vitest unit tests (70 files) and 139 Playwright browser tests (83 spec files) passing. Latest work: Components panel regrouped (three columns, one card per component, Cascade removed), one **Add shape** button, **Empty layers**, **drag and drop**, **rounded corners**, simpler carousel arrows (icon only, X / Y and distance in %), **carousel transitions**, and Carousel Set with transparent slides and full-size layers. Everything is committed and pushed.
 
 Repository: **https://github.com/endlessmira/BANNR** (branch `main`, remote `origin`).
 
@@ -134,7 +134,7 @@ Shared runtime (`bannr.*`): `gesture` (tap = under 10 px and 300 ms; a drag neve
 | Motion | Animated Gradient (bottom layer, CSS only), **Gesture** |
 | 3D | **Cube** (Style: full / half), **Flip** (one card / Flip Parallax), **Depth Card** (type `tilt`; presets Deep layers, Rocker), Orbit Carousel |
 | Carousel | **Carousel** (Classic, Double, Blur, Card Deck, Cube Flow in one card; images in the **Slides** slot; Transition for Classic and Blur; Background colour only, no background images, no Double Change), **Carousel Set** (2–6 slides × up to 4 image/text layers; **transparent slides**; every slide starts with one image layer at 100 × 100 %; **+ Add slide** and **Duplicate**; transitions between slides and per layer), Card Swipe, Panorama Scroller (shared arrows, no dots) |
-| Reveal | Scratch (canvas), Peel (always-visible curled corner, repeating peek, hover lift, 3D shading), **50:50** (type `wipe`; presets Wipe, 50:50 Box), Hover Reveal, Zoom |
+| Reveal | Scratch (canvas), Peel (always-visible curled corner, repeating peek, hover lift, 3D shading), **50:50** (type `wipe`; presets Wipe, 50:50 Box), Hover Reveal, **Lens reveal** (type `zoom`) |
 | Widgets | **Counter** (presets Discount, Sold counter), Countdown (explicit time zone, default Prague), Clock, Lead Form (HTTPS endpoint + privacy link required, consent can't be removed, warning on every platform; preview simulates sending) |
 | Games | Memory, Catch Falling Objects, Slice, Drag and Drop. Shared engine: start/win/lose screens, HUD, always-visible **Skip · Shop now**, Play again |
 
@@ -144,6 +144,7 @@ Shared runtime (`bannr.*`): `gesture` (tap = under 10 px and 300 ms; a drag neve
 - **Carousel transitions** (transitions.ts): Slide, Fade, Pop, Windmill, Card slider, Flip. `transitionAt` (editor, TS) and `TRANSITION_JS` (runtime) must stay identical; a unit test compares them. Pop uses an overshoot easing. Carousel: "Transition" for Classic and Blur (Double, Card Deck and Cube Flow have built-in motion). Carousel Set: "Between slides" (the six plus Cube turn, None) and per layer ("Transition", keyframes in carouselset/index.ts, played when its slide appears, with its own delay and length).
 - **Depth Card:** follows the mouse on its own layer and on the whole page (`document` listeners; each move handled once), so layers on top such as a Carousel don't block it. **Layer bleed** (Auto by default, Custom %, Off) draws the top layers a little bigger, so their edges stay past the banner edge while the card tilts (`layerBleed` in tilt/index.ts works it out from the projected edge at Max tilt, + 2 px). **Pop out of the card** lets the top layers move past the Depth Card's own edge (`ComponentDefinition.overflowVisible`; the banner still clips them; the background stays on the card; no bleed).
 - **Flip:** **Angle** (0° sideways by default, 90° up and down, diagonals in between) replaces Flips; `flipTransform` (flip/index.ts) and `rot()` in its runtime must stay identical. Old 'Up and down' layers become 90° (`upgradeProps`). **Flip on:** Tap and drag (default), Tap, Drag (a tap opens the landing page), Hover (mouse; phones tap). **Auto peek** card: Peek after, Peeks, Back shows for (from the start of the flip), Time between peeks; peeking stops at 30 s. No Preset picker (`hidePresetPicker`); Style still picks Flip Parallax.
+- **Lens reveal** (type `zoom`, was Zoom): the **Top image** (slot `image`) has a round hole (CSS mask, `--bzx/--bzy/--bzr`) that follows the mouse or finger over the **Hidden image** (slot `hidden`; Empty shows the banner underneath). Lens 150 px and Soft edge 1 px by default; no tip text (use a Gesture). Appearance: border, the **Lens glow** card (colour, size; inside and outside the edge like the 50:50 line glow), then Lens shadow. **Reveal time** card in Timing (off by default): **Without interaction** (Reveal / Don't reveal; Time without interaction, from the start; an interaction cancels it) and **After interaction** (Time after interaction, from the first touch or hover), Reveal style grow / fade, Reveal duration. Events: `peek`, `reveal_complete`. `@property --bzr` animates the radius (older browsers jump). Backup: lens, top only or hidden. **`SettingField.row`** puts a setting in a chosen row of the settings panel (`rowOf` in fieldGroups.ts), e.g. Lens glow in `shadow`, Reveal time in `timing`.
 - **Gesture:** cursor (hand, mouse pointer, finger dot, touch ring) with fill and **outside** stroke (paint-order), size, shadow. Gestures: tap, double tap, swipe left/right (starts on the right), swipe up/down, one-way swipes, drag A to B, scratch, circle, **hover** (left and right, no press). Repeats, then a Pause during which it **fades out (0.25 s) and reappears at the start position** (no fade if Pause is 0); easing; appear after; stop after (max 30 s). Movement size = % of the banner's shorter side. Hide when: hover or touch (default), touch or click, never. Ripple (off by default), label, optional in backup. Presets: Tap, Swipe, Swipe up and down, Scratch, Drag, Peel, Rotate, Hover; one "Gesture" card. Never captures the pointer.
 
 ## 8. Delivery workflow and pitfalls
@@ -171,7 +172,7 @@ Full rules: **BANNR-PATCH-GUIDE.md**. In short:
   - Work out expected pixel values from the settings: e.g. Gesture Movement size 40% on a 300×250 banner = 100 px total = 50 px each way (not 40 px).
   - **Tests that check defaults** (sample layers, counts, sizes) must change with the defaults (e.g. `carouselset.test.ts` counted 6 layers).
   - **Fake DOMs** in unit tests only do what they implement: the tilt test's fake document doesn't forward events, so runtimes that need page-wide events listen on the element too.
-  - Tell the user the expected test totals after each change (now **346 unit, 135 browser**).
+  - Tell the user the expected test totals after each change (now **352 unit, 139 browser**).
 - **Reading the repo:** `raw.githubusercontent.com/endlessmira/BANNR/main/PATH` works; github.com tree / search / commit pages and api.github.com are blocked, so ask the user for `ls` or `git ls-files` output.
 - **Line endings:** Windows CRLF breaks bash. Downloading avoids it; when pasting, set VS Code to LF.
 - **No `!` in `node -e "…"`:** Git Bash treats `!` in double quotes as history expansion ("event not found"). Use a `cat > .bannr-fix.cjs <<'EOF'` file instead.
@@ -242,6 +243,7 @@ Built from the Design Manual (`BANNR-Design-System.html`). Patches followed `BAN
 - **Test data with mixed shapes:** cast it as `as unknown as Raw`.
 - **Byte checks:** `TextDecoder('latin1')` decodes as Windows-1252, so compare bytes instead.
 - **Unused parameters** fail `npm run check` (TS6133).
+- **Lengths in calc():** `px(0)` returns a bare `0`, and `calc(60px - 0)` is invalid, which drops the whole declaration (Lens reveal mask). CSS variables used inside calc() get an explicit unit (`${n}px`). Browser tests check the computed value (an invalid mask computes to `none`).
 - **Playwright:**
   - `page.mouse` doesn't scroll, so `scrollIntoView` first.
   - Read colours after transitions finish (`getAnimations().finished`).

@@ -4,7 +4,6 @@ import { hoverreveal } from './hoverreveal';
 import { peel, peelTop } from './peel';
 import { listComponents } from './registry';
 import { defaultProps, missingSlots, resolveProps, schemaIssues } from './settings';
-import { zoom } from './zoom';
 
 const ctx = { id: 'x', sel: '#x', width: 300, height: 250 };
 const count = (html: string, s: string) => html.split(s).length - 1;
@@ -43,20 +42,6 @@ describe('hover reveal render', () => {
     expect(count(out.html, 'bhr-t bhr-on')).toBe(0);
     expect(count(hoverreveal.backupState(defaultProps(hoverreveal), {}, ctx).html, 'bhr-t bhr-on')).toBe(4);
     expect(hoverreveal.backupState(resolveProps(hoverreveal, { backupShows: 'end' }), {}, ctx).html).toContain('bhr-end bhr-show');
-  });
-});
-
-describe('zoom render', () => {
-  it('shows the lens in the centre with a scaled copy of the image', () => {
-    expect(schemaIssues(zoom)).toEqual([]);
-    expect(missingSlots(zoom, {})).toEqual(['Product image']);
-    const out = zoom.render(defaultProps(zoom), {}, ctx);
-    expect(count(out.html, 'data-lens="')).toBe(1);
-    expect(out.html).toContain('style="left:90px;top:65px"');
-    expect(out.html).toContain('transform:translate(-315px,-252.5px) scale(2.5)');
-    expect(out.html).toContain('Hover to zoom');
-    expect(out.css).toContain('border-radius:50%');
-    expect(zoom.backupState(defaultProps(zoom), {}, ctx).html).not.toContain('bzm-tip');
   });
 });
 
@@ -174,28 +159,6 @@ describe('hover reveal runtime', () => {
 
     const cta = { closest: (s: string) => (s === '[data-cta]' ? {} : null) };
     el.fire('pointerdown', ev(10, 10, cta)); el.fire('pointerup', ev(10, 10, cta));
-    expect(bannr.exit).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('zoom runtime', () => {
-  it('on touch, the first tap shows the lens there; the next tap exits', () => {
-    const lens = { style: {} as Record<string, string> };
-    const inner = { style: {} as Record<string, string> };
-    const root = { classList: { add: vi.fn(), remove: vi.fn() }, addEventListener: noop, removeEventListener: noop };
-    const el = host('zoom', resolveProps(zoom, { zoom: 2, lensSize: 100, hint: false }),
-      (s) => (s === '.bzm' ? root : s === '.bzm-lens' ? lens : s === '.bzm-in' ? inner : null));
-    const { bannr } = run(el, zoom.runtime);
-    expect(root.classList.remove).toHaveBeenCalledWith('bzm-on');
-
-    el.fire('pointerdown', ev(150, 125)); el.fire('pointerup', ev(150, 125));
-    expect([lens.style.left, lens.style.top]).toEqual(['100px', '75px']);
-    expect(inner.style.transform).toBe('translate(-250px,-200px) scale(2)');
-    expect(root.classList.add).toHaveBeenCalledWith('bzm-on');
-    expect(bannr.track).toHaveBeenCalledWith('zoom');
-    expect(bannr.exit).not.toHaveBeenCalled();
-
-    el.fire('pointerdown', ev(150, 125)); el.fire('pointerup', ev(150, 125));
     expect(bannr.exit).toHaveBeenCalledTimes(1);
   });
 });
